@@ -1,0 +1,240 @@
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* SkillDex Design System - Pokemon/GameBoy Retro Aesthetic */
+
+@layer base {
+  :root {
+    /* Core backgrounds - deep space blue-black */
+    --background: 232 47% 9%;
+    --background-end: 240 33% 14%;
+    --foreground: 0 0% 91%;
+
+    /* Panel styling */
+    --card: 240 33% 14%;
+    --card-foreground: 0 0% 91%;
+    --panel-border: 240 18% 35%;
+    --panel-shadow: 240 50% 5%;
+
+    --popover: 240 33% 14%;
+    --popover-foreground: 0 0% 91%;
+
+    /* Primary accent - electric blue */
+    --primary: 213 100% 65%;
+    --primary-foreground: 232 47% 9%;
+    --primary-glow: 213 100% 65% / 0.4;
+
+    /* Secondary - muted purple */
+    --secondary: 240 18% 25%;
+    --secondary-foreground: 0 0% 91%;
+
+    /* Muted for subtle elements */
+    --muted: 240 18% 20%;
+    --muted-foreground: 240 15% 70%;
+
+    /* Accent colors - Pokemon-style */
+    --accent: 213 100% 65%;
+    --accent-foreground: 232 47% 9%;
+    
+    /* Status colors */
+    --success: 120 100% 65%;
+    --success-foreground: 232 47% 9%;
+    --warning: 60 100% 65%;
+    --warning-foreground: 232 47% 9%;
+    --destructive: 0 100% 65%;
+    --destructive-foreground: 232 47% 9%;
+
+    /* UI elements */
+    --border: 240 18% 35%;
+    --input: 240 33% 18%;
+    --ring: 213 100% 65%;
+
+    --radius: 0.25rem;
+
+    /* Sidebar (keeping for compatibility) */
+    --sidebar-background: 240 33% 12%;
+    --sidebar-foreground: 0 0% 91%;
+    --sidebar-primary: 213 100% 65%;
+    --sidebar-primary-foreground: 232 47% 9%;
+    --sidebar-accent: 240 18% 25%;
+    --sidebar-accent-foreground: 0 0% 91%;
+    --sidebar-border: 240 18% 35%;
+    --sidebar-ring: 213 100% 65%;
+
+    /* Custom gradients */
+    --gradient-bg: linear-gradient(135deg, hsl(232 47% 9%) 0%, hsl(240 33% 14%) 100%);
+    --gradient-panel: linear-gradient(180deg, hsl(240 33% 16%) 0%, hsl(240 33% 12%) 100%);
+    --gradient-glow: radial-gradient(circle, hsl(213 100% 65% / 0.3) 0%, transparent 70%);
+  }
+
+  .dark {
+    /* Same as root - this is a dark-first design */
+    --background: 232 47% 9%;
+    --foreground: 0 0% 91%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    font-family: 'Press Start 2P', monospace;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    background: linear-gradient(135deg, hsl(var(--background)) 0%, hsl(var(--background-end)) 100%);
+    min-height: 100vh;
+    font-size: 12px;
+    line-height: 1.8;
+  }
+}
+
+@layer components {
+  /* Pokemon-style panel */
+  .panel {
+    @apply bg-card border-2 border-border rounded-sm;
+    box-shadow: 4px 4px 0px hsl(var(--panel-shadow));
+  }
+
+  .panel-inner {
+    @apply p-4;
+    background: linear-gradient(180deg, hsl(var(--card)) 0%, hsl(240 33% 12%) 100%);
+  }
+
+  /* Pixel button style */
+  .btn-pixel {
+    @apply px-4 py-2 border-2 border-border bg-secondary text-foreground font-bold uppercase tracking-wider;
+    @apply transition-all duration-100;
+    box-shadow: 2px 2px 0px hsl(var(--panel-shadow));
+  }
+
+  .btn-pixel:hover {
+    @apply bg-primary text-primary-foreground;
+    transform: translate(1px, 1px);
+    box-shadow: 1px 1px 0px hsl(var(--panel-shadow));
+  }
+
+  .btn-pixel:active {
+    transform: translate(2px, 2px);
+    box-shadow: none;
+  }
+
+  /* Glowing effect for equipped skills */
+  .skill-glow {
+    animation: skillPulse 2s ease-in-out infinite;
+  }
+
+  @keyframes skillPulse {
+    0%, 100% {
+      box-shadow: 0 0 10px hsl(var(--primary) / 0.5), 0 0 20px hsl(var(--primary) / 0.3);
+    }
+    50% {
+      box-shadow: 0 0 20px hsl(var(--primary) / 0.7), 0 0 40px hsl(var(--primary) / 0.5);
+    }
+  }
+
+  /* Pokemon menu arrow cursor */
+  .menu-arrow {
+    @apply absolute left-2 opacity-0 transition-all duration-150;
+  }
+
+  .menu-item:hover .menu-arrow {
+    @apply opacity-100;
+    animation: arrowBounce 0.5s ease-in-out infinite;
+  }
+
+  @keyframes arrowBounce {
+    0%, 100% { transform: translateX(0); }
+    50% { transform: translateX(4px); }
+  }
+
+  /* Battle log entry animations */
+  .log-entry {
+    animation: logFadeIn 0.3s ease-out;
+  }
+
+  @keyframes logFadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Tier stars */
+  .tier-star {
+    @apply text-warning inline-block;
+    text-shadow: 0 0 8px hsl(var(--warning));
+  }
+
+  /* Tag chips */
+  .tag-chip {
+    @apply px-2 py-0.5 text-xs border border-border bg-secondary rounded-sm;
+  }
+
+  /* Moveset slot */
+  .moveset-slot {
+    @apply w-full h-16 border-2 border-dashed border-border rounded-sm flex items-center justify-center;
+    @apply transition-all duration-200;
+  }
+
+  .moveset-slot.filled {
+    @apply border-solid border-primary bg-secondary;
+  }
+
+  .moveset-slot.filled.equipped {
+    @apply skill-glow;
+  }
+
+  /* 3D canvas container */
+  .canvas-container {
+    @apply w-full h-full;
+    background: radial-gradient(ellipse at center, hsl(240 33% 18%) 0%, hsl(232 47% 9%) 100%);
+  }
+
+  /* Scanline effect (optional retro touch) */
+  .scanlines::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      hsl(0 0% 0% / 0.03) 2px,
+      hsl(0 0% 0% / 0.03) 4px
+    );
+  }
+}
+
+@layer utilities {
+  .text-glow-primary {
+    text-shadow: 0 0 10px hsl(var(--primary)), 0 0 20px hsl(var(--primary) / 0.5);
+  }
+
+  .text-glow-success {
+    text-shadow: 0 0 10px hsl(var(--success)), 0 0 20px hsl(var(--success) / 0.5);
+  }
+
+  .text-glow-warning {
+    text-shadow: 0 0 10px hsl(var(--warning)), 0 0 20px hsl(var(--warning) / 0.5);
+  }
+
+  .text-glow-destructive {
+    text-shadow: 0 0 10px hsl(var(--destructive)), 0 0 20px hsl(var(--destructive) / 0.5);
+  }
+
+  .pixel-shadow {
+    box-shadow: 4px 4px 0px hsl(var(--panel-shadow));
+  }
+}
