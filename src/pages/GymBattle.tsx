@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Header } from '@/components/shared/Header';
 import { useSkillStore } from '@/store/skillStore';
-import { ChevronRight, Trophy, Sparkles, Zap, Shield, Target } from 'lucide-react';
+import { ChevronRight, Trophy, Sparkles } from 'lucide-react';
 
 const GymBattlePage = () => {
   const { gymId } = useParams();
@@ -11,9 +11,10 @@ const GymBattlePage = () => {
   const [showVictory, setShowVictory] = useState(false);
   const [showDamage, setShowDamage] = useState<{ amount: number; critical: boolean } | null>(null);
   const [shakeEnemy, setShakeEnemy] = useState(false);
+  const [textIndex, setTextIndex] = useState(0);
+  const [currentMessage, setCurrentMessage] = useState('');
 
   const {
-    gyms,
     agents,
     skills,
     equippedSkills,
@@ -40,20 +41,39 @@ const GymBattlePage = () => {
     }
   }, [battleState.gymLeaderHp]);
 
-  // Show damage animation when battle events occur
+  // Typewriter effect for battle messages
   useEffect(() => {
     const lastEvent = battleEvents[battleEvents.length - 1];
-    if (lastEvent && (lastEvent.type === 'damage' || lastEvent.type === 'critical')) {
-      // Extract damage from message
-      const match = lastEvent.message.match(/(\d+)/);
-      if (match) {
-        setShowDamage({ amount: parseInt(match[1]), critical: lastEvent.type === 'critical' });
-        setShakeEnemy(true);
-        setTimeout(() => {
-          setShowDamage(null);
-          setShakeEnemy(false);
-        }, 800);
+    if (lastEvent) {
+      setCurrentMessage('');
+      setTextIndex(0);
+      const message = lastEvent.message;
+
+      const timer = setInterval(() => {
+        setTextIndex(prev => {
+          if (prev < message.length) {
+            setCurrentMessage(message.slice(0, prev + 1));
+            return prev + 1;
+          }
+          clearInterval(timer);
+          return prev;
+        });
+      }, 30);
+
+      // Show damage animation
+      if (lastEvent.type === 'damage' || lastEvent.type === 'critical') {
+        const match = lastEvent.message.match(/(\d+)/);
+        if (match) {
+          setShowDamage({ amount: parseInt(match[1]), critical: lastEvent.type === 'critical' });
+          setShakeEnemy(true);
+          setTimeout(() => {
+            setShowDamage(null);
+            setShakeEnemy(false);
+          }, 800);
+        }
       }
+
+      return () => clearInterval(timer);
     }
   }, [battleEvents]);
 
@@ -62,13 +82,20 @@ const GymBattlePage = () => {
 
   if (!gym) {
     return (
-      <div className="min-h-screen flex flex-col bg-gradient-to-b from-slate-900 to-slate-800">
+      <div className="min-h-screen flex flex-col bg-slate-900">
         <Header />
         <main className="flex-1 flex items-center justify-center">
-          <div className="panel p-8 text-center">
-            <p className="text-muted-foreground">Gym not found</p>
-            <button onClick={() => navigate('/overworld')} className="btn-pixel mt-4">
-              Back to Overworld
+          <div
+            className="bg-slate-800 border-4 border-slate-600 rounded-lg p-8 text-center"
+            style={{ fontFamily: '"Press Start 2P", monospace' }}
+          >
+            <p className="text-[10px] text-slate-400 mb-4">GYM NOT FOUND</p>
+            <button
+              onClick={() => navigate('/overworld')}
+              className="bg-yellow-500 text-slate-900 px-4 py-2 rounded text-[10px] font-bold"
+              style={{ boxShadow: '0 4px 0 rgba(0,0,0,0.3)' }}
+            >
+              BACK TO MAP
             </button>
           </div>
         </main>
@@ -108,346 +135,292 @@ const GymBattlePage = () => {
 
   const gymLevel = gym.difficulty === 'elite' ? 50 : gym.difficulty === 'hard' ? 40 : gym.difficulty === 'medium' ? 30 : 20;
 
-  return (
-    <div className="min-h-screen flex flex-col overflow-hidden">
-      {/* Battle Background */}
-      <div className="fixed inset-0 bg-gradient-to-b from-sky-400 via-sky-300 to-emerald-400" />
+  // HP Bar component
+  const HPBar = ({ current, max, label, isEnemy = false }: { current: number; max: number; label: string; isEnemy?: boolean }) => {
+    const percent = (current / max) * 100;
+    const barColor = percent > 50 ? '#4CAF50' : percent > 25 ? '#FF9800' : '#F44336';
 
-      {/* Battle Platform Pattern */}
-      <div className="fixed inset-0 opacity-20">
-        <div className="absolute bottom-0 left-0 right-0 h-1/2 bg-gradient-to-t from-emerald-600 to-transparent" />
-      </div>
-
-      <div className="relative z-10 flex flex-col min-h-screen">
-        <Header />
-
-        <main className="flex-1 flex flex-col">
-          {/* Battle Arena - Top Section */}
-          <div className="flex-1 relative p-4">
-
-            {/* Enemy (Gym Leader) Side - Top Right */}
+    return (
+      <div
+        className={`bg-slate-800 border-4 border-slate-600 rounded-lg p-2 ${isEnemy ? 'w-56' : 'w-48'}`}
+        style={{ boxShadow: '4px 4px 0 rgba(0,0,0,0.3)', fontFamily: '"Press Start 2P", monospace' }}
+      >
+        <div className="flex justify-between items-center mb-1">
+          <span className="text-[8px] text-white truncate max-w-[120px]">{label}</span>
+          <span className="text-[8px] text-slate-400">Lv{gymLevel}</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-[8px] text-yellow-400">HP</span>
+          <div className="flex-1 h-2 bg-slate-900 rounded-sm overflow-hidden border border-slate-500">
             <motion.div
-              initial={{ x: 100, opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              className="absolute top-4 right-4 w-80"
-            >
-              {/* Enemy HP Bar - Pokemon Style */}
-              <div className="bg-slate-800/90 rounded-lg p-3 border-2 border-slate-600 shadow-xl">
-                <div className="flex justify-between items-center mb-1">
-                  <span className="text-sm font-bold text-white">{gym.leaderName}</span>
-                  <span className="text-xs text-slate-300">Lv.{gymLevel}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-yellow-400">HP</span>
-                  <div className="flex-1 h-3 bg-slate-900 rounded-full overflow-hidden border border-slate-500">
-                    <motion.div
-                      className={`h-full transition-colors duration-300 ${
-                        hpPercent > 50 ? 'bg-emerald-400' : hpPercent > 25 ? 'bg-yellow-400' : 'bg-red-500'
-                      }`}
-                      initial={{ width: '100%' }}
-                      animate={{ width: `${hpPercent}%` }}
-                      transition={{ duration: 0.3 }}
-                    />
-                  </div>
-                </div>
-                <div className="text-right text-xs text-slate-400 mt-1">
-                  {battleState.gymLeaderHp}/{battleState.gymLeaderMaxHp}
-                </div>
-              </div>
+              className="h-full"
+              style={{ backgroundColor: barColor }}
+              initial={{ width: '100%' }}
+              animate={{ width: `${percent}%` }}
+              transition={{ duration: 0.3 }}
+            />
+          </div>
+        </div>
+        <div className="text-right text-[8px] text-slate-400 mt-1">
+          {current}/{max}
+        </div>
+      </div>
+    );
+  };
 
-              {/* Enemy Sprite/Icon */}
-              <div className="flex justify-end mt-4">
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-900" style={{ fontFamily: '"Press Start 2P", monospace' }}>
+      <Header />
+
+      <main className="flex-1 flex flex-col">
+        {/* Battle Arena */}
+        <div className="flex-1 relative">
+          {/* Battle background - retro gradient */}
+          <div
+            className="absolute inset-4 rounded-lg overflow-hidden border-4 border-slate-700"
+            style={{ boxShadow: 'inset 0 0 50px rgba(0,0,0,0.5)' }}
+          >
+            {/* Sky gradient */}
+            <div className="absolute inset-0 bg-gradient-to-b from-cyan-400 via-cyan-300 to-green-400" />
+
+            {/* Ground */}
+            <div className="absolute bottom-0 left-0 right-0 h-1/3 bg-gradient-to-t from-green-600 to-green-500" />
+
+            {/* Battle platform lines */}
+            <div className="absolute bottom-1/3 left-0 right-0 h-4 bg-green-700/50" />
+
+            {/* Enemy side (top-right) */}
+            <div className="absolute top-4 right-4">
+              <HPBar current={battleState.gymLeaderHp} max={battleState.gymLeaderMaxHp} label={gym.leaderName} isEnemy />
+
+              {/* Enemy sprite */}
+              <div className="flex justify-end mt-4 mr-8">
                 <motion.div
                   animate={shakeEnemy ? {
-                    x: [0, -10, 10, -10, 10, 0],
-                    filter: ['brightness(1)', 'brightness(2)', 'brightness(1)']
-                  } : { y: [0, -8, 0] }}
-                  transition={shakeEnemy ? { duration: 0.4 } : { repeat: Infinity, duration: 2, ease: "easeInOut" }}
+                    x: [0, -8, 8, -8, 8, 0],
+                  } : { y: [0, -4, 0] }}
+                  transition={shakeEnemy ? { duration: 0.3 } : { repeat: Infinity, duration: 1.5 }}
                   className="relative"
                 >
                   <div
-                    className="w-32 h-32 rounded-2xl flex items-center justify-center text-6xl shadow-2xl border-4"
+                    className="w-24 h-24 rounded-lg flex items-center justify-center text-5xl border-4"
                     style={{
-                      backgroundColor: gym.color + '40',
+                      backgroundColor: gym.color + '60',
                       borderColor: gym.color,
-                      boxShadow: `0 0 30px ${gym.color}50`
+                      boxShadow: `0 8px 0 ${gym.color}80`,
+                      imageRendering: 'pixelated',
                     }}
                   >
                     {gym.icon}
                   </div>
 
-                  {/* Damage Number Popup */}
+                  {/* Damage popup */}
                   <AnimatePresence>
                     {showDamage && (
                       <motion.div
                         initial={{ opacity: 0, y: 0, scale: 0.5 }}
-                        animate={{ opacity: 1, y: -40, scale: 1.2 }}
-                        exit={{ opacity: 0, y: -60 }}
-                        className={`absolute top-0 left-1/2 -translate-x-1/2 font-bold text-2xl ${
-                          showDamage.critical ? 'text-yellow-300' : 'text-white'
-                        }`}
-                        style={{ textShadow: '2px 2px 4px rgba(0,0,0,0.8)' }}
+                        animate={{ opacity: 1, y: -30, scale: 1 }}
+                        exit={{ opacity: 0, y: -50 }}
+                        className="absolute -top-2 left-1/2 -translate-x-1/2"
                       >
-                        {showDamage.critical && <span className="text-sm">CRIT! </span>}
-                        -{showDamage.amount}
+                        <span
+                          className={`text-xl font-bold ${showDamage.critical ? 'text-yellow-300' : 'text-white'}`}
+                          style={{ textShadow: '2px 2px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000' }}
+                        >
+                          {showDamage.critical && 'CRIT! '}-{showDamage.amount}
+                        </span>
                       </motion.div>
                     )}
                   </AnimatePresence>
                 </motion.div>
               </div>
-            </motion.div>
+            </div>
 
-            {/* Player Agent Side - Bottom Left */}
-            <motion.div
-              initial={{ x: -100, opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              className="absolute bottom-36 left-4 w-80"
-            >
+            {/* Player side (bottom-left) */}
+            <div className="absolute bottom-20 left-4">
               {activeAgent && (
                 <>
-                  {/* Agent Sprite */}
+                  {/* Agent sprite */}
                   <motion.div
-                    animate={{ y: [0, -5, 0] }}
-                    transition={{ repeat: Infinity, duration: 1.5, ease: "easeInOut" }}
+                    animate={{ y: [0, -3, 0] }}
+                    transition={{ repeat: Infinity, duration: 1 }}
                     className="mb-4"
                   >
                     <div
-                      className="w-28 h-28 rounded-2xl flex items-center justify-center text-5xl shadow-2xl border-4"
+                      className="w-20 h-20 rounded-lg flex items-center justify-center text-4xl border-4"
                       style={{
-                        backgroundColor: activeAgent.color + '40',
+                        backgroundColor: activeAgent.color + '60',
                         borderColor: activeAgent.color,
-                        boxShadow: `0 0 25px ${activeAgent.color}40`
+                        boxShadow: `0 6px 0 ${activeAgent.color}80`,
+                        imageRendering: 'pixelated',
                       }}
                     >
                       {activeAgent.icon}
                     </div>
                   </motion.div>
 
-                  {/* Agent HP Bar */}
-                  <div className="bg-slate-800/90 rounded-lg p-3 border-2 border-slate-600 shadow-xl">
-                    <div className="flex justify-between items-center mb-1">
-                      <span className="text-sm font-bold text-white">{activeAgent.name}</span>
-                      <span className="text-xs text-slate-300">Lv.{activeAgent.level || 1}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-emerald-400">HP</span>
-                      <div className="flex-1 h-3 bg-slate-900 rounded-full overflow-hidden border border-slate-500">
-                        <div
-                          className={`h-full transition-all duration-300 ${
-                            agentHpPercent > 50 ? 'bg-emerald-400' : agentHpPercent > 25 ? 'bg-yellow-400' : 'bg-red-500'
-                          }`}
-                          style={{ width: `${agentHpPercent}%` }}
-                        />
-                      </div>
-                    </div>
-                    <div className="text-right text-xs text-slate-400 mt-1">
-                      {activeAgent.hp}/{activeAgent.maxHp}
-                    </div>
-                  </div>
+                  <HPBar current={activeAgent.hp} max={activeAgent.maxHp} label={activeAgent.name} />
                 </>
               )}
-            </motion.div>
+            </div>
+          </div>
+        </div>
 
-            {/* Battle Message - Center */}
-            <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+        {/* Battle Menu - Bottom Section */}
+        <div className="bg-slate-800 border-t-4 border-slate-600 p-4">
+          <div className="grid grid-cols-2 gap-4 max-w-2xl mx-auto">
+            {/* Text box */}
+            <div
+              className="bg-white border-4 border-slate-900 rounded-lg p-3 min-h-[100px]"
+              style={{ boxShadow: '4px 4px 0 rgba(0,0,0,0.3)' }}
+            >
+              <p className="text-[10px] text-slate-900 leading-relaxed">
+                {currentMessage || `What will ${activeAgent?.name || 'Agent'} do?`}
+                <motion.span
+                  animate={{ opacity: [1, 0] }}
+                  transition={{ repeat: Infinity, duration: 0.5 }}
+                >
+                  ▼
+                </motion.span>
+              </p>
+            </div>
+
+            {/* Menu buttons */}
+            <div
+              className="bg-white border-4 border-slate-900 rounded-lg p-2"
+              style={{ boxShadow: '4px 4px 0 rgba(0,0,0,0.3)' }}
+            >
               <AnimatePresence mode="wait">
-                {battleEvents.length > 0 && (
+                {battleState.battleMenu === 'main' && (
                   <motion.div
-                    key={battleEvents[battleEvents.length - 1]?.id}
-                    initial={{ opacity: 0, y: 20, scale: 0.9 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -20 }}
-                    className="bg-slate-900/95 border-2 border-slate-600 rounded-xl px-8 py-4 shadow-2xl max-w-md"
+                    key="main"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="grid grid-cols-2 gap-2"
                   >
-                    <p className="text-sm text-white text-center">{battleEvents[battleEvents.length - 1]?.message}</p>
+                    {[
+                      { id: 'skills', label: 'SKILL', color: '#FF9800' },
+                      { id: 'tools', label: 'TOOL', color: '#2196F3' },
+                      { id: 'agents', label: 'AGENT', color: '#9C27B0' },
+                      { id: 'run', label: 'RUN', color: '#607D8B' },
+                    ].map((item) => (
+                      <button
+                        key={item.id}
+                        onClick={() => handleMenuSelect(item.id as any)}
+                        className="px-3 py-2 rounded text-[10px] font-bold text-white transition-transform active:scale-95 active:translate-y-1"
+                        style={{
+                          backgroundColor: item.color,
+                          boxShadow: '0 4px 0 rgba(0,0,0,0.3)',
+                        }}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </motion.div>
+                )}
+
+                {battleState.battleMenu === 'skills' && (
+                  <motion.div
+                    key="skills"
+                    initial={{ opacity: 0, x: 10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -10 }}
+                    className="h-full flex flex-col"
+                  >
+                    <button onClick={handleBack} className="text-[8px] text-slate-500 mb-2 text-left">← BACK</button>
+                    <div className="space-y-1 flex-1 overflow-y-auto max-h-20">
+                      {equippedSkillObjects.map((skill) => (
+                        <button
+                          key={skill!.id}
+                          onClick={() => handleUseSkill(skill!.id)}
+                          className="w-full bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 rounded px-2 py-1 text-[8px] text-left flex items-center justify-between text-slate-900"
+                        >
+                          <span className="flex items-center gap-1">
+                            <span>{skill!.icon}</span>
+                            <span>{skill!.name}</span>
+                          </span>
+                          <ChevronRight size={10} />
+                        </button>
+                      ))}
+                    </div>
+                  </motion.div>
+                )}
+
+                {battleState.battleMenu === 'agents' && (
+                  <motion.div
+                    key="agents"
+                    initial={{ opacity: 0, x: 10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -10 }}
+                    className="h-full flex flex-col"
+                  >
+                    <button onClick={handleBack} className="text-[8px] text-slate-500 mb-2 text-left">← BACK</button>
+                    <div className="space-y-1 flex-1 overflow-y-auto max-h-20">
+                      {equippedAgentObjects.map((agent) => (
+                        <button
+                          key={agent!.id}
+                          onClick={() => setActiveAgent(agent!.id)}
+                          disabled={agent!.id === activeAgent?.id}
+                          className={`w-full border-2 rounded px-2 py-1 text-[8px] text-left flex items-center justify-between ${
+                            agent!.id === activeAgent?.id
+                              ? 'bg-green-100 border-green-300 text-green-700'
+                              : 'bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-900'
+                          }`}
+                        >
+                          <span className="flex items-center gap-1">
+                            <span>{agent!.icon}</span>
+                            <span>{agent!.name}</span>
+                          </span>
+                          {agent!.id === activeAgent?.id ? (
+                            <span className="text-[6px]">NOW</span>
+                          ) : (
+                            <span className="text-[6px] text-slate-400">{agent!.hp}HP</span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  </motion.div>
+                )}
+
+                {battleState.battleMenu === 'tools' && (
+                  <motion.div
+                    key="tools"
+                    initial={{ opacity: 0, x: 10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -10 }}
+                    className="h-full flex flex-col"
+                  >
+                    <button onClick={handleBack} className="text-[8px] text-slate-500 mb-2 text-left">← BACK</button>
+                    <div className="space-y-1 flex-1 overflow-y-auto max-h-20">
+                      {[
+                        { id: 'cc-read', name: 'READ', icon: '📖' },
+                        { id: 'cc-write', name: 'WRITE', icon: '✏️' },
+                        { id: 'cc-bash', name: 'BASH', icon: '💻' },
+                        { id: 'cc-grep', name: 'GREP', icon: '🔍' },
+                      ].map((tool) => (
+                        <button
+                          key={tool.id}
+                          onClick={() => handleUseSkill(tool.id)}
+                          className="w-full bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 rounded px-2 py-1 text-[8px] text-left flex items-center justify-between text-slate-900"
+                        >
+                          <span className="flex items-center gap-1">
+                            <span>{tool.icon}</span>
+                            <span>{tool.name}</span>
+                          </span>
+                          <ChevronRight size={10} />
+                        </button>
+                      ))}
+                    </div>
                   </motion.div>
                 )}
               </AnimatePresence>
             </div>
           </div>
+        </div>
+      </main>
 
-          {/* Battle Menu - Bottom Section (Pokemon Style) */}
-          <div className="p-4 bg-slate-900/80 border-t-4 border-slate-600">
-            <div className="grid grid-cols-2 gap-4 max-w-2xl mx-auto">
-              {/* Left: What will X do? */}
-              <div className="bg-slate-800 rounded-xl border-4 border-slate-600 shadow-xl overflow-hidden">
-                <div className="bg-gradient-to-r from-slate-700 to-slate-600 px-4 py-2 border-b-2 border-slate-500">
-                  <p className="text-xs text-slate-300">What will</p>
-                  <p className="text-sm font-bold text-white">{activeAgent?.name || 'Agent'} do?</p>
-                </div>
-                <div className="p-4">
-                  <div className="text-xs text-slate-400 space-y-1">
-                    <div className="flex items-center gap-2">
-                      <Zap size={12} className="text-yellow-400" />
-                      <span>Turn {battleState.turnCount}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Target size={12} className="text-red-400" />
-                      <span>Enemy HP: {Math.round(hpPercent)}%</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Right: Menu Options */}
-              <div className="bg-slate-800 rounded-xl border-4 border-slate-600 shadow-xl overflow-hidden">
-                <AnimatePresence mode="wait">
-                  {battleState.battleMenu === 'main' && (
-                    <motion.div
-                      key="main"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      className="grid grid-cols-2 gap-1 p-2"
-                    >
-                      {[
-                        { id: 'skills', label: 'SKILLS', icon: '⚡', color: 'from-yellow-500 to-orange-500' },
-                        { id: 'tools', label: 'TOOLS', icon: '🔧', color: 'from-blue-500 to-cyan-500' },
-                        { id: 'agents', label: 'AGENTS', icon: '🤖', color: 'from-purple-500 to-pink-500' },
-                        { id: 'run', label: 'RUN', icon: '🏃', color: 'from-slate-500 to-slate-600' },
-                      ].map((item) => (
-                        <motion.button
-                          key={item.id}
-                          onClick={() => handleMenuSelect(item.id as any)}
-                          whileHover={{ scale: 1.02 }}
-                          whileTap={{ scale: 0.98 }}
-                          className={`bg-gradient-to-br ${item.color} rounded-lg px-4 py-3 text-xs font-bold text-white flex items-center gap-2 justify-center shadow-lg border-2 border-white/20`}
-                        >
-                          <span className="text-base">{item.icon}</span>
-                          <span>{item.label}</span>
-                        </motion.button>
-                      ))}
-                    </motion.div>
-                  )}
-
-                  {battleState.battleMenu === 'skills' && (
-                    <motion.div
-                      key="skills"
-                      initial={{ opacity: 0, x: 20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -20 }}
-                      className="p-2"
-                    >
-                      <div className="flex items-center justify-between mb-2 px-2">
-                        <span className="text-xs text-slate-300 font-bold">SELECT SKILL</span>
-                        <button onClick={handleBack} className="text-xs text-yellow-400 hover:text-yellow-300">
-                          ← BACK
-                        </button>
-                      </div>
-                      <div className="space-y-1 max-h-32 overflow-y-auto">
-                        {equippedSkillObjects.map((skill) => (
-                          <motion.button
-                            key={skill!.id}
-                            onClick={() => handleUseSkill(skill!.id)}
-                            whileHover={{ scale: 1.01, x: 4 }}
-                            whileTap={{ scale: 0.99 }}
-                            className="w-full bg-slate-700 hover:bg-slate-600 rounded-lg px-3 py-2 text-xs flex items-center justify-between transition-colors border border-slate-500"
-                          >
-                            <span className="flex items-center gap-2 text-white">
-                              <span className="text-base">{skill!.icon}</span>
-                              <span className="font-bold">{skill!.name}</span>
-                            </span>
-                            <span className="flex items-center gap-2 text-slate-400">
-                              <span className="text-[10px]">PWR:{skill!.power || 20}</span>
-                              <ChevronRight size={14} />
-                            </span>
-                          </motion.button>
-                        ))}
-                      </div>
-                    </motion.div>
-                  )}
-
-                  {battleState.battleMenu === 'agents' && (
-                    <motion.div
-                      key="agents"
-                      initial={{ opacity: 0, x: 20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -20 }}
-                      className="p-2"
-                    >
-                      <div className="flex items-center justify-between mb-2 px-2">
-                        <span className="text-xs text-slate-300 font-bold">SELECT AGENT</span>
-                        <button onClick={handleBack} className="text-xs text-yellow-400 hover:text-yellow-300">
-                          ← BACK
-                        </button>
-                      </div>
-                      <div className="space-y-1 max-h-32 overflow-y-auto">
-                        {equippedAgentObjects.map((agent) => (
-                          <motion.button
-                            key={agent!.id}
-                            onClick={() => setActiveAgent(agent!.id)}
-                            disabled={agent!.id === activeAgent?.id}
-                            whileHover={{ scale: agent!.id === activeAgent?.id ? 1 : 1.01, x: agent!.id === activeAgent?.id ? 0 : 4 }}
-                            className={`w-full rounded-lg px-3 py-2 text-xs flex items-center justify-between transition-colors border ${
-                              agent!.id === activeAgent?.id
-                                ? 'bg-emerald-900/50 border-emerald-500 opacity-60'
-                                : 'bg-slate-700 hover:bg-slate-600 border-slate-500'
-                            }`}
-                          >
-                            <span className="flex items-center gap-2 text-white">
-                              <span className="text-base">{agent!.icon}</span>
-                              <span className="font-bold">{agent!.name}</span>
-                            </span>
-                            {agent!.id === activeAgent?.id ? (
-                              <span className="text-[10px] text-emerald-400 font-bold">ACTIVE</span>
-                            ) : (
-                              <span className="text-[10px] text-slate-400">HP: {agent!.hp}/{agent!.maxHp}</span>
-                            )}
-                          </motion.button>
-                        ))}
-                      </div>
-                    </motion.div>
-                  )}
-
-                  {battleState.battleMenu === 'tools' && (
-                    <motion.div
-                      key="tools"
-                      initial={{ opacity: 0, x: 20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -20 }}
-                      className="p-2"
-                    >
-                      <div className="flex items-center justify-between mb-2 px-2">
-                        <span className="text-xs text-slate-300 font-bold">SELECT TOOL</span>
-                        <button onClick={handleBack} className="text-xs text-yellow-400 hover:text-yellow-300">
-                          ← BACK
-                        </button>
-                      </div>
-                      <div className="space-y-1 max-h-32 overflow-y-auto">
-                        {[
-                          { id: 'cc-read', name: 'Read', icon: '📖', desc: 'Read file contents', power: 15 },
-                          { id: 'cc-write', name: 'Write', icon: '✏️', desc: 'Write to files', power: 25 },
-                          { id: 'cc-bash', name: 'Bash', icon: '💻', desc: 'Execute commands', power: 35 },
-                          { id: 'cc-grep', name: 'Grep', icon: '🔍', desc: 'Search patterns', power: 20 },
-                        ].map((tool) => (
-                          <motion.button
-                            key={tool.id}
-                            onClick={() => handleUseSkill(tool.id)}
-                            whileHover={{ scale: 1.01, x: 4 }}
-                            whileTap={{ scale: 0.99 }}
-                            className="w-full bg-slate-700 hover:bg-slate-600 rounded-lg px-3 py-2 text-xs flex items-center justify-between transition-colors border border-slate-500"
-                          >
-                            <span className="flex items-center gap-2 text-white">
-                              <span className="text-base">{tool.icon}</span>
-                              <span className="font-bold">{tool.name}</span>
-                            </span>
-                            <span className="flex items-center gap-2 text-slate-400">
-                              <span className="text-[10px]">PWR:{tool.power}</span>
-                              <ChevronRight size={14} />
-                            </span>
-                          </motion.button>
-                        ))}
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            </div>
-          </div>
-        </main>
-      </div>
-
-      {/* Victory Modal */}
+      {/* Victory Modal - Retro style */}
       <AnimatePresence>
         {showVictory && (
           <motion.div
@@ -457,28 +430,36 @@ const GymBattlePage = () => {
             className="fixed inset-0 bg-black/90 flex items-center justify-center z-50 p-4"
           >
             <motion.div
-              initial={{ scale: 0.5, opacity: 0, rotateY: 90 }}
-              animate={{ scale: 1, opacity: 1, rotateY: 0 }}
+              initial={{ scale: 0.5, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
               transition={{ type: 'spring', delay: 0.2 }}
-              className="bg-gradient-to-b from-slate-800 to-slate-900 rounded-2xl max-w-lg w-full border-4 border-yellow-500 shadow-2xl overflow-hidden"
-              style={{ boxShadow: '0 0 50px rgba(234, 179, 8, 0.3)' }}
+              className="bg-slate-800 border-4 rounded-lg max-w-md w-full overflow-hidden"
+              style={{
+                borderColor: '#FFD700',
+                boxShadow: '8px 8px 0 rgba(0,0,0,0.5), 0 0 40px rgba(255,215,0,0.3)',
+              }}
             >
-              {/* Victory Header */}
-              <div className="bg-gradient-to-r from-yellow-500 via-yellow-400 to-yellow-500 px-8 py-4">
+              {/* Header */}
+              <div
+                className="bg-gradient-to-r from-yellow-500 via-yellow-400 to-yellow-500 px-6 py-4 text-center"
+                style={{ borderBottom: '4px solid #B8860B' }}
+              >
                 <motion.h2
                   animate={{ scale: [1, 1.05, 1] }}
-                  transition={{ repeat: Infinity, duration: 2 }}
-                  className="text-2xl font-bold text-slate-900 text-center"
+                  transition={{ repeat: Infinity, duration: 1.5 }}
+                  className="text-lg text-slate-900 font-bold"
                 >
-                  TASK COMPLETED!
+                  VICTORY!
                 </motion.h2>
-                <h1 className="text-lg font-bold text-slate-800 text-center">{gym.name.toUpperCase().replace('GYM', 'BUILD')}</h1>
+                <p className="text-[10px] text-slate-800 mt-1">
+                  {gym.name.toUpperCase()} CLEARED!
+                </p>
               </div>
 
-              <div className="p-8">
-                {/* Champions Display */}
+              <div className="p-6">
+                {/* Champions */}
                 <div className="text-center mb-6">
-                  <p className="text-sm text-slate-400 mb-4">CHAMPION AGENTS</p>
+                  <p className="text-[8px] text-slate-400 mb-3">CHAMPION AGENTS</p>
                   <div className="flex justify-center gap-4">
                     {battleState.usedAgents.map((agentId) => {
                       const agent = agents.find(a => a.id === agentId);
@@ -492,18 +473,18 @@ const GymBattlePage = () => {
                           className="text-center"
                         >
                           <motion.div
-                            animate={{ y: [0, -5, 0] }}
-                            transition={{ repeat: Infinity, duration: 1.5 }}
-                            className="w-20 h-20 rounded-xl flex items-center justify-center text-4xl mb-2 mx-auto border-2"
+                            animate={{ y: [0, -4, 0] }}
+                            transition={{ repeat: Infinity, duration: 1 }}
+                            className="w-16 h-16 rounded-lg flex items-center justify-center text-3xl mx-auto mb-1 border-4"
                             style={{
-                              backgroundColor: agent.color + '40',
+                              backgroundColor: agent.color + '60',
                               borderColor: agent.color,
-                              boxShadow: `0 0 20px ${agent.color}40`
+                              boxShadow: `0 4px 0 ${agent.color}80`,
                             }}
                           >
                             {agent.icon}
                           </motion.div>
-                          <span className="text-xs text-white font-bold">{agent.name}</span>
+                          <span className="text-[8px] text-white">{agent.name}</span>
                         </motion.div>
                       );
                     })}
@@ -512,12 +493,12 @@ const GymBattlePage = () => {
 
                 {/* Celebration */}
                 <div className="flex justify-center gap-2 mb-6">
-                  {['🎉', '✨', '🏆', '✨', '🎉'].map((emoji, i) => (
+                  {['🎉', '⭐', '🏆', '⭐', '🎉'].map((emoji, i) => (
                     <motion.span
                       key={i}
-                      animate={{ y: [0, -15, 0], rotate: [0, 10, -10, 0] }}
-                      transition={{ repeat: Infinity, duration: 1.2, delay: i * 0.15 }}
-                      className="text-3xl"
+                      animate={{ y: [0, -10, 0], rotate: [0, 10, -10, 0] }}
+                      transition={{ repeat: Infinity, duration: 1, delay: i * 0.1 }}
+                      className="text-2xl"
                     >
                       {emoji}
                     </motion.span>
@@ -525,26 +506,26 @@ const GymBattlePage = () => {
                 </div>
 
                 {/* Stats */}
-                <div className="grid grid-cols-3 gap-4 mb-6">
-                  <div className="text-center bg-slate-800 rounded-lg p-3">
-                    <div className="text-yellow-400 text-xl mb-1">+{gym.reward || 100}</div>
-                    <div className="text-[10px] text-slate-400">XP EARNED</div>
+                <div className="grid grid-cols-3 gap-3 mb-6">
+                  <div className="bg-slate-900 border-2 border-slate-700 rounded-lg p-2 text-center">
+                    <div className="text-yellow-400 text-sm">+{gym.reward || 100}</div>
+                    <div className="text-[6px] text-slate-500">XP</div>
                   </div>
-                  <div className="text-center bg-slate-800 rounded-lg p-3">
-                    <div className="text-2xl mb-1">{gym.badge || '🏅'}</div>
-                    <div className="text-[10px] text-slate-400">NEW BADGE</div>
+                  <div className="bg-slate-900 border-2 border-slate-700 rounded-lg p-2 text-center">
+                    <div className="text-xl">{gym.badge || '🏅'}</div>
+                    <div className="text-[6px] text-slate-500">BADGE</div>
                   </div>
-                  <div className="text-center bg-slate-800 rounded-lg p-3">
-                    <div className="text-emerald-400 text-xl mb-1">{battleState.turnCount}</div>
-                    <div className="text-[10px] text-slate-400">TURNS</div>
+                  <div className="bg-slate-900 border-2 border-slate-700 rounded-lg p-2 text-center">
+                    <div className="text-green-400 text-sm">{battleState.turnCount}</div>
+                    <div className="text-[6px] text-slate-500">TURNS</div>
                   </div>
                 </div>
 
                 {/* Footer */}
                 <div className="flex items-center justify-center gap-2 mb-4">
-                  <Trophy className="text-yellow-400" size={20} />
-                  <span className="text-sm font-bold text-white">THE CODING CHAMPIONS!</span>
-                  <Sparkles className="text-yellow-400" size={20} />
+                  <Trophy className="text-yellow-400" size={16} />
+                  <span className="text-[10px] text-white">THE CODING CHAMPIONS!</span>
+                  <Sparkles className="text-yellow-400" size={16} />
                 </div>
 
                 <button
@@ -553,7 +534,8 @@ const GymBattlePage = () => {
                     clearBattle();
                     navigate('/overworld');
                   }}
-                  className="w-full bg-gradient-to-r from-yellow-500 to-yellow-600 hover:from-yellow-400 hover:to-yellow-500 text-slate-900 font-bold py-3 rounded-xl transition-all shadow-lg"
+                  className="w-full bg-yellow-500 text-slate-900 py-3 rounded text-[10px] font-bold transition-transform active:scale-95 active:translate-y-1"
+                  style={{ boxShadow: '0 4px 0 #B8860B' }}
                 >
                   CONTINUE
                 </button>

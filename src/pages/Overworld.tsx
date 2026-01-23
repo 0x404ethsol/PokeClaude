@@ -1,88 +1,18 @@
-import { useRef, useState, useMemo } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
-import { OrbitControls, Text, Sky, Stars, Cloud } from '@react-three/drei';
-import { motion } from 'framer-motion';
-import * as THREE from 'three';
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Header } from '@/components/shared/Header';
 import { useNavigate, Link } from 'react-router-dom';
 import { useSkillStore, Gym } from '@/store/skillStore';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, ChevronUp, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 
-interface GymBuildingProps {
-  position: [number, number, number];
+interface GymTileProps {
   gym: Gym;
-  onClick: () => void;
+  position: { x: number; y: number };
   isSelected: boolean;
+  onClick: () => void;
 }
 
-// Animated floating particles
-const FloatingParticle = ({ position, color }: { position: [number, number, number]; color: string }) => {
-  const meshRef = useRef<THREE.Mesh>(null);
-  const speed = useMemo(() => 0.5 + Math.random() * 0.5, []);
-  const offset = useMemo(() => Math.random() * Math.PI * 2, []);
-
-  useFrame((state) => {
-    if (meshRef.current) {
-      meshRef.current.position.y = position[1] + Math.sin(state.clock.elapsedTime * speed + offset) * 0.3;
-      meshRef.current.rotation.y += 0.01;
-    }
-  });
-
-  return (
-    <mesh ref={meshRef} position={position}>
-      <octahedronGeometry args={[0.08, 0]} />
-      <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.5} />
-    </mesh>
-  );
-};
-
-// Tree component for decoration
-const Tree = ({ position }: { position: [number, number, number] }) => {
-  const scale = 0.8 + Math.random() * 0.4;
-  return (
-    <group position={position} scale={scale}>
-      <mesh position={[0, 0.4, 0]}>
-        <cylinderGeometry args={[0.08, 0.12, 0.8, 6]} />
-        <meshStandardMaterial color="#5D4037" />
-      </mesh>
-      <mesh position={[0, 1, 0]}>
-        <coneGeometry args={[0.4, 0.8, 6]} />
-        <meshStandardMaterial color="#2E7D32" />
-      </mesh>
-      <mesh position={[0, 1.5, 0]}>
-        <coneGeometry args={[0.3, 0.6, 6]} />
-        <meshStandardMaterial color="#388E3C" />
-      </mesh>
-    </group>
-  );
-};
-
-// Rock component
-const Rock = ({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) => {
-  return (
-    <mesh position={position} scale={scale} rotation={[0, Math.random() * Math.PI, 0]}>
-      <dodecahedronGeometry args={[0.2, 0]} />
-      <meshStandardMaterial color="#757575" roughness={0.9} />
-    </mesh>
-  );
-};
-
-const GymBuilding = ({ position, gym, onClick, isSelected }: GymBuildingProps) => {
-  const meshRef = useRef<THREE.Group>(null);
-  const [hovered, setHovered] = useState(false);
-
-  useFrame((state) => {
-    if (meshRef.current) {
-      // Gentle floating
-      meshRef.current.position.y = position[1] + Math.sin(state.clock.elapsedTime * 0.5 + position[0]) * 0.05;
-
-      // Scale on hover or selection
-      const targetScale = hovered || isSelected ? 1.15 : 1;
-      meshRef.current.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.1);
-    }
-  });
-
-  const color = gym.color;
+const GymTile = ({ gym, position, isSelected, onClick }: GymTileProps) => {
   const difficultyColors = {
     easy: '#4CAF50',
     medium: '#FF9800',
@@ -91,338 +21,180 @@ const GymBuilding = ({ position, gym, onClick, isSelected }: GymBuildingProps) =
   };
 
   return (
-    <group
-      ref={meshRef}
-      position={position}
-      onClick={(e) => { e.stopPropagation(); onClick(); }}
-      onPointerOver={() => setHovered(true)}
-      onPointerOut={() => setHovered(false)}
+    <motion.div
+      className="absolute cursor-pointer"
+      style={{
+        left: `${position.x}%`,
+        top: `${position.y}%`,
+        transform: 'translate(-50%, -50%)',
+      }}
+      whileHover={{ scale: 1.1 }}
+      whileTap={{ scale: 0.95 }}
+      onClick={onClick}
     >
-      {/* Foundation/Platform */}
-      <mesh position={[0, 0.05, 0]}>
-        <cylinderGeometry args={[1.2, 1.3, 0.1, 8]} />
-        <meshStandardMaterial color="#424242" />
-      </mesh>
-
-      {/* Building base - Pokemon Gym style */}
-      <mesh position={[0, 0.6, 0]}>
-        <boxGeometry args={[1.8, 1.0, 1.8]} />
-        <meshStandardMaterial color={color} />
-      </mesh>
-
-      {/* Columns */}
-      {[-0.7, 0.7].map((x) => (
-        <mesh key={x} position={[x, 0.6, 0.85]}>
-          <cylinderGeometry args={[0.1, 0.12, 1.0, 8]} />
-          <meshStandardMaterial color="#E0E0E0" />
-        </mesh>
-      ))}
-
-      {/* Roof - Japanese temple style */}
-      <mesh position={[0, 1.3, 0]}>
-        <boxGeometry args={[2.2, 0.15, 2.2]} />
-        <meshStandardMaterial color={hovered || isSelected ? '#FFFFFF' : color} emissive={color} emissiveIntensity={0.2} />
-      </mesh>
-
-      {/* Roof top decoration */}
-      <mesh position={[0, 1.6, 0]}>
-        <coneGeometry args={[0.8, 0.5, 4]} />
-        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.3} />
-      </mesh>
-
-      {/* Door */}
-      <mesh position={[0, 0.4, 0.91]}>
-        <boxGeometry args={[0.5, 0.7, 0.02]} />
-        <meshStandardMaterial color="#1a1a2e" />
-      </mesh>
-
-      {/* Gym emblem/sign */}
-      <mesh position={[0, 0.9, 0.92]}>
-        <circleGeometry args={[0.2, 16]} />
-        <meshStandardMaterial color="#FFD700" emissive="#FFD700" emissiveIntensity={0.5} />
-      </mesh>
-
-      {/* Difficulty indicator lights */}
-      <mesh position={[0, 1.45, 0]}>
-        <sphereGeometry args={[0.12, 16, 16]} />
-        <meshStandardMaterial
-          color={difficultyColors[gym.difficulty]}
-          emissive={difficultyColors[gym.difficulty]}
-          emissiveIntensity={1}
-        />
-      </mesh>
-
-      {/* Completed badge - Floating star */}
-      {gym.completed && (
-        <group position={[0.8, 1.8, 0.8]}>
-          <mesh>
-            <sphereGeometry args={[0.18, 16, 16]} />
-            <meshStandardMaterial color="#FFD700" emissive="#FFD700" emissiveIntensity={0.8} />
-          </mesh>
-          <pointLight color="#FFD700" intensity={1} distance={2} />
-        </group>
-      )}
-
-      {/* Glow effect when hovered/selected */}
-      {(hovered || isSelected) && (
-        <pointLight position={[0, 2, 0]} color={color} intensity={3} distance={4} />
-      )}
-
-      {/* Selection ring */}
+      {/* Selection indicator */}
       {isSelected && (
-        <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[1.4, 1.6, 32]} />
-          <meshStandardMaterial color="#FFD700" emissive="#FFD700" emissiveIntensity={1} side={THREE.DoubleSide} />
-        </mesh>
+        <motion.div
+          className="absolute -inset-2 rounded-lg border-4 border-yellow-400"
+          animate={{ opacity: [1, 0.5, 1] }}
+          transition={{ repeat: Infinity, duration: 1 }}
+          style={{ boxShadow: '0 0 20px rgba(250, 204, 21, 0.5)' }}
+        />
       )}
 
-      {/* Label */}
-      <Text
-        position={[0, 2.2, 0]}
-        fontSize={0.18}
-        color="#FFFFFF"
-        anchorX="center"
-        outlineWidth={0.02}
-        outlineColor="#000000"
+      {/* Gym building - Pixel art style */}
+      <div
+        className="relative w-16 h-20 flex flex-col items-center"
+        style={{ imageRendering: 'pixelated' }}
       >
-        {gym.icon} {gym.name.toUpperCase().replace(' GYM', '')}
-      </Text>
+        {/* Roof */}
+        <div
+          className="w-14 h-4 relative"
+          style={{ backgroundColor: gym.color }}
+        >
+          <div
+            className="absolute -left-1 -right-1 top-0 h-2"
+            style={{
+              backgroundColor: gym.color,
+              clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)',
+              transform: 'translateY(-100%)',
+            }}
+          />
+        </div>
 
-      {/* Difficulty indicator text */}
-      <Text
-        position={[0, 1.95, 0]}
-        fontSize={0.1}
-        color={difficultyColors[gym.difficulty]}
-        anchorX="center"
-        outlineWidth={0.01}
-        outlineColor="#000000"
-      >
-        {gym.difficulty.toUpperCase()}
-      </Text>
-    </group>
-  );
-};
+        {/* Building body */}
+        <div
+          className="w-12 h-10 flex items-center justify-center text-2xl border-2 border-b-4"
+          style={{
+            backgroundColor: gym.color + '90',
+            borderColor: gym.color,
+          }}
+        >
+          {gym.icon}
+        </div>
 
-// Central monument - PokeClaude HQ
-const CentralMonument = () => {
-  const groupRef = useRef<THREE.Group>(null);
+        {/* Door */}
+        <div className="w-4 h-4 bg-slate-900 border border-slate-700" />
 
-  useFrame((state) => {
-    if (groupRef.current) {
-      groupRef.current.rotation.y = state.clock.elapsedTime * 0.1;
-    }
-  });
-
-  return (
-    <group position={[0, 0, 0]}>
-      {/* Base platform */}
-      <mesh position={[0, 0.1, 0]}>
-        <cylinderGeometry args={[1.5, 1.8, 0.2, 8]} />
-        <meshStandardMaterial color="#37474F" />
-      </mesh>
-
-      {/* Steps */}
-      {[0.3, 0.5].map((y, i) => (
-        <mesh key={i} position={[0, y, 0]}>
-          <cylinderGeometry args={[1.2 - i * 0.3, 1.3 - i * 0.3, 0.15, 8]} />
-          <meshStandardMaterial color="#455A64" />
-        </mesh>
-      ))}
-
-      {/* Main pillar */}
-      <mesh position={[0, 1.2, 0]}>
-        <cylinderGeometry args={[0.4, 0.5, 1.2, 8]} />
-        <meshStandardMaterial color="#1E88E5" metalness={0.3} roughness={0.5} />
-      </mesh>
-
-      {/* Rotating orb holder */}
-      <group ref={groupRef} position={[0, 2, 0]}>
-        {/* Orbiting rings */}
-        <mesh rotation={[Math.PI / 4, 0, 0]}>
-          <torusGeometry args={[0.6, 0.03, 8, 32]} />
-          <meshStandardMaterial color="#64B5F6" emissive="#64B5F6" emissiveIntensity={0.5} />
-        </mesh>
-        <mesh rotation={[-Math.PI / 4, Math.PI / 2, 0]}>
-          <torusGeometry args={[0.6, 0.03, 8, 32]} />
-          <meshStandardMaterial color="#64B5F6" emissive="#64B5F6" emissiveIntensity={0.5} />
-        </mesh>
-      </group>
-
-      {/* Central glowing orb */}
-      <mesh position={[0, 2, 0]}>
-        <sphereGeometry args={[0.35, 32, 32]} />
-        <meshStandardMaterial
-          color="#42A5F5"
-          emissive="#42A5F5"
-          emissiveIntensity={1}
-          transparent
-          opacity={0.9}
+        {/* Difficulty badge */}
+        <div
+          className="absolute -top-1 -right-1 w-4 h-4 rounded-full border-2 border-white"
+          style={{ backgroundColor: difficultyColors[gym.difficulty] }}
         />
-      </mesh>
 
-      {/* Light source */}
-      <pointLight position={[0, 2, 0]} color="#42A5F5" intensity={2} distance={8} />
+        {/* Completed star */}
+        {gym.completed && (
+          <motion.div
+            className="absolute -top-3 left-1/2 -translate-x-1/2 text-xl"
+            animate={{ rotate: [0, 10, -10, 0], y: [0, -2, 0] }}
+            transition={{ repeat: Infinity, duration: 2 }}
+          >
+            ⭐
+          </motion.div>
+        )}
+      </div>
 
       {/* Label */}
-      <Text
-        position={[0, 3, 0]}
-        fontSize={0.2}
-        color="#FFFFFF"
-        anchorX="center"
-        outlineWidth={0.02}
-        outlineColor="#000000"
-      >
-        POKECLAUDE HQ
-      </Text>
-    </group>
+      <div className="text-center mt-1">
+        <div
+          className="text-[8px] font-bold px-1 py-0.5 bg-slate-900/80 rounded text-white whitespace-nowrap"
+          style={{ fontFamily: '"Press Start 2P", monospace' }}
+        >
+          {gym.name.replace(' Gym', '').toUpperCase()}
+        </div>
+      </div>
+    </motion.div>
   );
 };
 
-const OverworldScene = ({ gyms, onSelectGym, selectedGymId }: { gyms: Gym[]; onSelectGym: (gymId: string) => void; selectedGymId: string | null }) => {
-  // Calculate positions in a circle around center
-  const getPosition = (index: number, total: number): [number, number, number] => {
-    const radius = 7;
-    const angle = (index / total) * Math.PI * 2 - Math.PI / 2;
-    return [Math.cos(angle) * radius, 0, Math.sin(angle) * radius];
-  };
-
-  // Generate tree positions
-  const treePositions = useMemo(() => {
-    const positions: [number, number, number][] = [];
-    for (let i = 0; i < 30; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const distance = 10 + Math.random() * 8;
-      positions.push([Math.cos(angle) * distance, 0, Math.sin(angle) * distance]);
-    }
-    return positions;
-  }, []);
-
-  // Generate rock positions
-  const rockPositions = useMemo(() => {
-    const positions: [number, number, number][] = [];
-    for (let i = 0; i < 20; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const distance = 8 + Math.random() * 10;
-      positions.push([Math.cos(angle) * distance, 0, Math.sin(angle) * distance]);
-    }
-    return positions;
-  }, []);
-
-  // Generate particle positions
-  const particlePositions = useMemo(() => {
-    const positions: { pos: [number, number, number]; color: string }[] = [];
-    for (let i = 0; i < 50; i++) {
-      const x = (Math.random() - 0.5) * 30;
-      const y = 1 + Math.random() * 3;
-      const z = (Math.random() - 0.5) * 30;
-      const colors = ['#FFD700', '#64B5F6', '#81C784', '#F48FB1'];
-      positions.push({ pos: [x, y, z], color: colors[Math.floor(Math.random() * colors.length)] });
-    }
-    return positions;
-  }, []);
-
+// Player sprite
+const PlayerSprite = ({ position }: { position: { x: number; y: number } }) => {
   return (
-    <>
-      {/* Sky */}
-      <Sky sunPosition={[100, 20, 100]} turbidity={0.3} rayleigh={0.5} />
-      <Stars radius={100} depth={50} count={1000} factor={4} fade speed={1} />
-
-      {/* Clouds */}
-      <Cloud position={[-10, 15, -10]} opacity={0.5} speed={0.2} />
-      <Cloud position={[10, 12, 5]} opacity={0.4} speed={0.3} />
-      <Cloud position={[5, 14, -15]} opacity={0.3} speed={0.25} />
-
-      {/* Lighting */}
-      <ambientLight intensity={0.6} />
-      <directionalLight
-        position={[10, 20, 5]}
-        intensity={1.2}
-        castShadow
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
-      />
-      <hemisphereLight args={['#87CEEB', '#228B22', 0.3]} />
-
-      {/* Ground - Multiple layers for depth */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
-        <circleGeometry args={[25, 64]} />
-        <meshStandardMaterial color="#2E7D32" />
-      </mesh>
-
-      {/* Path circles */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-        <ringGeometry args={[6, 7.5, 64]} />
-        <meshStandardMaterial color="#5D4037" />
-      </mesh>
-
-      {/* Inner decorative ring */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
-        <ringGeometry args={[2, 2.5, 64]} />
-        <meshStandardMaterial color="#37474F" />
-      </mesh>
-
-      {/* Grass patches */}
-      {[...Array(80)].map((_, i) => {
-        const x = (Math.random() - 0.5) * 40;
-        const z = (Math.random() - 0.5) * 40;
-        const size = 0.2 + Math.random() * 0.4;
-        return (
-          <mesh key={`grass-${i}`} position={[x, 0.01, z]} rotation={[-Math.PI / 2, 0, 0]}>
-            <circleGeometry args={[size, 8]} />
-            <meshStandardMaterial color={`hsl(${100 + Math.random() * 30}, 60%, ${25 + Math.random() * 15}%)`} />
-          </mesh>
-        );
-      })}
-
-      {/* Trees */}
-      {treePositions.map((pos, i) => (
-        <Tree key={`tree-${i}`} position={pos} />
-      ))}
-
-      {/* Rocks */}
-      {rockPositions.map((pos, i) => (
-        <Rock key={`rock-${i}`} position={pos} scale={0.5 + Math.random() * 1} />
-      ))}
-
-      {/* Floating particles */}
-      {particlePositions.map((p, i) => (
-        <FloatingParticle key={`particle-${i}`} position={p.pos} color={p.color} />
-      ))}
-
-      {/* Gym buildings */}
-      {gyms.map((gym, index) => (
-        <GymBuilding
-          key={gym.id}
-          position={getPosition(index, gyms.length)}
-          gym={gym}
-          onClick={() => onSelectGym(gym.id)}
-          isSelected={selectedGymId === gym.id}
-        />
-      ))}
-
-      {/* Central monument - PokeClaude HQ */}
-      <CentralMonument />
-
-      {/* Controls */}
-      <OrbitControls
-        enablePan={true}
-        enableZoom={true}
-        enableRotate={true}
-        minDistance={6}
-        maxDistance={30}
-        maxPolarAngle={Math.PI / 2.2}
-        target={[0, 0, 0]}
-      />
-    </>
+    <motion.div
+      className="absolute z-20"
+      style={{
+        left: `${position.x}%`,
+        top: `${position.y}%`,
+        transform: 'translate(-50%, -50%)',
+      }}
+      animate={{ y: [0, -2, 0] }}
+      transition={{ repeat: Infinity, duration: 0.5 }}
+    >
+      <div
+        className="w-8 h-10 flex items-center justify-center text-2xl"
+        style={{ imageRendering: 'pixelated' }}
+      >
+        🧑‍💻
+      </div>
+    </motion.div>
   );
 };
+
+// Decorative elements
+const Tree = ({ x, y }: { x: number; y: number }) => (
+  <div
+    className="absolute text-2xl"
+    style={{
+      left: `${x}%`,
+      top: `${y}%`,
+      transform: 'translate(-50%, -50%)',
+      imageRendering: 'pixelated',
+    }}
+  >
+    🌲
+  </div>
+);
+
+const Flower = ({ x, y, type }: { x: number; y: number; type: number }) => (
+  <div
+    className="absolute text-sm"
+    style={{
+      left: `${x}%`,
+      top: `${y}%`,
+      transform: 'translate(-50%, -50%)',
+    }}
+  >
+    {type === 0 ? '🌸' : type === 1 ? '🌼' : '🌺'}
+  </div>
+);
+
+const Rock = ({ x, y }: { x: number; y: number }) => (
+  <div
+    className="absolute text-lg"
+    style={{
+      left: `${x}%`,
+      top: `${y}%`,
+      transform: 'translate(-50%, -50%)',
+    }}
+  >
+    🪨
+  </div>
+);
 
 const OverworldPage = () => {
   const navigate = useNavigate();
   const { gyms, badges, battlesWon, deleteGym } = useSkillStore();
   const [selectedGymId, setSelectedGymId] = useState<string | null>(null);
+  const [playerPos, setPlayerPos] = useState({ x: 50, y: 50 });
 
   const selectedGym = gyms.find(g => g.id === selectedGymId);
+
+  // Calculate gym positions in a grid pattern
+  const getGymPosition = (index: number, total: number) => {
+    const cols = Math.ceil(Math.sqrt(total));
+    const row = Math.floor(index / cols);
+    const col = index % cols;
+
+    const startX = 20;
+    const startY = 25;
+    const spacingX = 60 / Math.max(cols - 1, 1);
+    const spacingY = 50 / Math.max(Math.ceil(total / cols) - 1, 1);
+
+    return {
+      x: startX + col * spacingX,
+      y: startY + row * spacingY,
+    };
+  };
 
   const handleSelectGym = (gymId: string) => {
     setSelectedGymId(gymId);
@@ -441,169 +213,331 @@ const OverworldPage = () => {
     }
   };
 
+  // D-pad movement
+  const movePlayer = (dx: number, dy: number) => {
+    setPlayerPos(prev => ({
+      x: Math.max(5, Math.min(95, prev.x + dx * 5)),
+      y: Math.max(10, Math.min(90, prev.y + dy * 5)),
+    }));
+  };
+
   const completedGyms = gyms.filter(g => g.completed).length;
 
+  // Generate decorations
+  const trees = [
+    { x: 5, y: 15 }, { x: 95, y: 15 }, { x: 5, y: 85 }, { x: 95, y: 85 },
+    { x: 10, y: 40 }, { x: 90, y: 40 }, { x: 10, y: 60 }, { x: 90, y: 60 },
+    { x: 3, y: 50 }, { x: 97, y: 50 },
+  ];
+
+  const flowers = [
+    { x: 15, y: 20, type: 0 }, { x: 85, y: 20, type: 1 }, { x: 15, y: 80, type: 2 },
+    { x: 85, y: 80, type: 0 }, { x: 25, y: 15, type: 1 }, { x: 75, y: 15, type: 2 },
+    { x: 25, y: 85, type: 0 }, { x: 75, y: 85, type: 1 }, { x: 50, y: 10, type: 2 },
+    { x: 50, y: 90, type: 0 },
+  ];
+
+  const rocks = [
+    { x: 8, y: 30 }, { x: 92, y: 30 }, { x: 8, y: 70 }, { x: 92, y: 70 },
+  ];
+
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-slate-900">
       <Header />
 
-      <main className="flex-1 relative">
-        {/* 3D Canvas */}
-        <div className="absolute inset-0 canvas-container">
-          <Canvas
-            camera={{ position: [0, 15, 20], fov: 50 }}
-            shadows
+      <main className="flex-1 relative overflow-hidden">
+        {/* Game viewport with pixel art aesthetic */}
+        <div
+          className="absolute inset-4 rounded-lg overflow-hidden border-4 border-slate-700"
+          style={{
+            boxShadow: 'inset 0 0 50px rgba(0,0,0,0.5)',
+            imageRendering: 'pixelated',
+          }}
+        >
+          {/* Background layers */}
+          <div className="absolute inset-0 bg-gradient-to-b from-emerald-600 to-emerald-700" />
+
+          {/* Grid pattern for grass */}
+          <div
+            className="absolute inset-0 opacity-30"
+            style={{
+              backgroundImage: `
+                linear-gradient(90deg, rgba(0,0,0,0.1) 1px, transparent 1px),
+                linear-gradient(rgba(0,0,0,0.1) 1px, transparent 1px)
+              `,
+              backgroundSize: '16px 16px',
+            }}
+          />
+
+          {/* Darker grass patches */}
+          <div className="absolute inset-0">
+            {[...Array(20)].map((_, i) => (
+              <div
+                key={i}
+                className="absolute bg-emerald-800/30 rounded"
+                style={{
+                  left: `${Math.random() * 90}%`,
+                  top: `${Math.random() * 90}%`,
+                  width: `${20 + Math.random() * 30}px`,
+                  height: `${20 + Math.random() * 30}px`,
+                }}
+              />
+            ))}
+          </div>
+
+          {/* Path/road */}
+          <div
+            className="absolute left-1/2 top-0 bottom-0 w-12 -translate-x-1/2 bg-amber-700/60"
+            style={{ borderLeft: '2px dashed rgba(0,0,0,0.2)', borderRight: '2px dashed rgba(0,0,0,0.2)' }}
+          />
+          <div
+            className="absolute top-1/2 left-0 right-0 h-12 -translate-y-1/2 bg-amber-700/60"
+            style={{ borderTop: '2px dashed rgba(0,0,0,0.2)', borderBottom: '2px dashed rgba(0,0,0,0.2)' }}
+          />
+
+          {/* Central HQ */}
+          <div
+            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10"
           >
-            <OverworldScene gyms={gyms} onSelectGym={handleSelectGym} selectedGymId={selectedGymId} />
-          </Canvas>
+            <motion.div
+              className="w-20 h-24 flex flex-col items-center"
+              animate={{ y: [0, -2, 0] }}
+              transition={{ repeat: Infinity, duration: 3 }}
+            >
+              {/* HQ Building */}
+              <div className="relative">
+                <div className="w-16 h-4 bg-blue-500 rounded-t-lg" />
+                <div className="w-20 h-12 bg-blue-600 border-4 border-blue-700 flex items-center justify-center">
+                  <span className="text-2xl">🏛️</span>
+                </div>
+                <div className="w-6 h-4 bg-slate-900 mx-auto border border-slate-700" />
+              </div>
+              <div
+                className="text-[8px] font-bold text-white bg-blue-900/90 px-2 py-1 rounded mt-1"
+                style={{ fontFamily: '"Press Start 2P", monospace' }}
+              >
+                HQ
+              </div>
+            </motion.div>
+          </div>
+
+          {/* Decorations */}
+          {trees.map((t, i) => <Tree key={`tree-${i}`} x={t.x} y={t.y} />)}
+          {flowers.map((f, i) => <Flower key={`flower-${i}`} x={f.x} y={f.y} type={f.type} />)}
+          {rocks.map((r, i) => <Rock key={`rock-${i}`} x={r.x} y={r.y} />)}
+
+          {/* Gym tiles */}
+          {gyms.map((gym, index) => (
+            <GymTile
+              key={gym.id}
+              gym={gym}
+              position={getGymPosition(index, gyms.length)}
+              isSelected={selectedGymId === gym.id}
+              onClick={() => handleSelectGym(gym.id)}
+            />
+          ))}
+
+          {/* Player */}
+          <PlayerSprite position={playerPos} />
         </div>
 
-        {/* Overlay UI - Stats */}
+        {/* Overlay UI - Stats Panel (top-left) */}
         <motion.div
           initial={{ x: -20, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
-          className="absolute top-4 left-4 panel bg-slate-900/90 backdrop-blur-sm"
+          className="absolute top-8 left-8 z-30"
         >
-          <div className="panel-inner">
-            <h2 className="text-sm font-bold text-foreground mb-2 flex items-center gap-2">
-              <span className="text-lg">🗺️</span> OVERWORLD
-            </h2>
-            <p className="text-[10px] text-muted-foreground mb-3">
-              Click on a Gym to view details!
-            </p>
-            <div className="space-y-2 text-[10px]">
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground">Gyms Completed:</span>
-                <span className="text-primary font-bold">{completedGyms}/{gyms.length}</span>
+          <div
+            className="bg-slate-800 border-4 border-slate-600 rounded-lg p-3 min-w-[160px]"
+            style={{
+              boxShadow: '4px 4px 0 rgba(0,0,0,0.3)',
+              fontFamily: '"Press Start 2P", monospace',
+            }}
+          >
+            <h2 className="text-[10px] text-yellow-400 mb-3">TRAINER STATS</h2>
+            <div className="space-y-2 text-[8px]">
+              <div className="flex justify-between text-white">
+                <span className="text-slate-400">GYMS:</span>
+                <span className="text-emerald-400">{completedGyms}/{gyms.length}</span>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground">Battles Won:</span>
-                <span className="text-success font-bold">{battlesWon}</span>
+              <div className="flex justify-between text-white">
+                <span className="text-slate-400">WINS:</span>
+                <span className="text-blue-400">{battlesWon}</span>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground">Badges:</span>
-                <span className="font-bold">{badges.length > 0 ? badges.slice(0, 5).join(' ') : 'None'}</span>
+              <div className="flex justify-between text-white">
+                <span className="text-slate-400">BADGES:</span>
+                <span>{badges.length > 0 ? badges.slice(0, 4).join('') : '-'}</span>
               </div>
             </div>
           </div>
         </motion.div>
 
-        {/* Instructions */}
-        <motion.div
-          initial={{ y: 20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          className="absolute bottom-4 left-4 panel px-4 py-2 bg-slate-900/90 backdrop-blur-sm"
-        >
-          <p className="text-[10px] text-muted-foreground">
-            🖱️ DRAG TO ROTATE • SCROLL TO ZOOM • CLICK GYM TO SELECT
-          </p>
-        </motion.div>
-
-        {/* Selected Gym panel */}
-        {selectedGym && (
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="absolute top-4 right-4 panel w-80 bg-slate-900/95 backdrop-blur-sm border-2"
-            style={{ borderColor: selectedGym.color }}
+        {/* D-Pad (bottom-left) */}
+        <div className="absolute bottom-8 left-8 z-30">
+          <div
+            className="bg-slate-800 border-4 border-slate-600 rounded-lg p-2"
+            style={{ boxShadow: '4px 4px 0 rgba(0,0,0,0.3)' }}
           >
-            <div className="panel-inner">
-              {/* Gym Header */}
-              <div className="flex items-center gap-3 mb-3">
-                <motion.div
-                  animate={{ rotate: [0, 5, -5, 0] }}
-                  transition={{ repeat: Infinity, duration: 3 }}
-                  className="w-14 h-14 rounded-xl flex items-center justify-center text-3xl shadow-lg"
-                  style={{ backgroundColor: selectedGym.color + '40', borderColor: selectedGym.color, borderWidth: 2 }}
-                >
-                  {selectedGym.icon}
-                </motion.div>
-                <div>
-                  <h3 className="text-sm font-bold text-foreground">
-                    {selectedGym.name.toUpperCase()}
-                  </h3>
-                  <p className="text-[10px] text-muted-foreground">
-                    {selectedGym.leaderTitle}
-                  </p>
-                </div>
-              </div>
-
-              {/* Gym Info */}
-              <div className="space-y-2 mb-4">
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] text-muted-foreground">Leader:</span>
-                  <span className="text-[10px] font-bold text-white">{selectedGym.leaderName}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] text-muted-foreground">Difficulty:</span>
-                  <span
-                    className="text-[10px] font-bold uppercase px-2 py-0.5 rounded"
-                    style={{
-                      backgroundColor: selectedGym.difficulty === 'elite' ? '#9C27B0'
-                        : selectedGym.difficulty === 'hard' ? '#F44336'
-                        : selectedGym.difficulty === 'medium' ? '#FF9800'
-                        : '#4CAF50',
-                      color: 'white'
-                    }}
-                  >
-                    {selectedGym.difficulty}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] text-muted-foreground">Reward:</span>
-                  <span className="text-[10px] font-bold text-yellow-400">
-                    {selectedGym.badge || '🏅'} +{selectedGym.reward || 100} XP
-                  </span>
-                </div>
-                <p className="text-[10px] text-muted-foreground pt-2 border-t border-slate-700">
-                  {selectedGym.taskDescription}
-                </p>
-              </div>
-
-              {/* Status / Actions */}
-              {selectedGym.completed ? (
-                <div className="flex items-center justify-center gap-2 py-3 bg-success/20 rounded-lg border border-success/50">
-                  <span className="text-success text-lg">✓</span>
-                  <span className="text-xs text-success font-bold">COMPLETED</span>
-                  {selectedGym.badge && <span className="text-lg">{selectedGym.badge}</span>}
-                </div>
-              ) : (
-                <div className="flex gap-2">
-                  <button
-                    onClick={handleEnterGym}
-                    className="flex-1 btn-pixel text-xs bg-gradient-to-r from-yellow-500 to-orange-500 text-slate-900 font-bold"
-                  >
-                    ⚔️ CHALLENGE GYM
-                  </button>
-                  <button
-                    onClick={handleDeleteGym}
-                    className="px-3 btn-pixel text-xs bg-red-500/20 text-red-400 border border-red-500/50 hover:bg-red-500/30"
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-              )}
+            <div className="grid grid-cols-3 gap-1 w-24">
+              <div />
+              <button
+                onClick={() => movePlayer(0, -1)}
+                className="bg-slate-700 hover:bg-slate-600 active:bg-slate-500 rounded p-2 flex items-center justify-center"
+              >
+                <ChevronUp size={16} className="text-white" />
+              </button>
+              <div />
+              <button
+                onClick={() => movePlayer(-1, 0)}
+                className="bg-slate-700 hover:bg-slate-600 active:bg-slate-500 rounded p-2 flex items-center justify-center"
+              >
+                <ChevronLeft size={16} className="text-white" />
+              </button>
+              <div className="bg-slate-900 rounded" />
+              <button
+                onClick={() => movePlayer(1, 0)}
+                className="bg-slate-700 hover:bg-slate-600 active:bg-slate-500 rounded p-2 flex items-center justify-center"
+              >
+                <ChevronRight size={16} className="text-white" />
+              </button>
+              <div />
+              <button
+                onClick={() => movePlayer(0, 1)}
+                className="bg-slate-700 hover:bg-slate-600 active:bg-slate-500 rounded p-2 flex items-center justify-center"
+              >
+                <ChevronDown size={16} className="text-white" />
+              </button>
+              <div />
             </div>
-          </motion.div>
-        )}
+          </div>
+        </div>
 
-        {/* Badges display */}
+        {/* Selected Gym Panel (right side) */}
+        <AnimatePresence>
+          {selectedGym && (
+            <motion.div
+              initial={{ x: 20, opacity: 0 }}
+              animate={{ x: 0, opacity: 1 }}
+              exit={{ x: 20, opacity: 0 }}
+              className="absolute top-8 right-8 z-30 w-72"
+            >
+              <div
+                className="bg-slate-800 border-4 rounded-lg overflow-hidden"
+                style={{
+                  borderColor: selectedGym.color,
+                  boxShadow: `4px 4px 0 rgba(0,0,0,0.3), 0 0 20px ${selectedGym.color}40`,
+                  fontFamily: '"Press Start 2P", monospace',
+                }}
+              >
+                {/* Header */}
+                <div
+                  className="px-3 py-2 border-b-4"
+                  style={{ backgroundColor: selectedGym.color, borderColor: selectedGym.color }}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="text-2xl">{selectedGym.icon}</span>
+                    <div>
+                      <h3 className="text-[10px] font-bold text-white">
+                        {selectedGym.name.toUpperCase()}
+                      </h3>
+                      <p className="text-[8px] text-white/80">
+                        {selectedGym.leaderTitle}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Content */}
+                <div className="p-3 space-y-3">
+                  <div className="space-y-2 text-[8px]">
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">LEADER:</span>
+                      <span className="text-white">{selectedGym.leaderName}</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400">LEVEL:</span>
+                      <span
+                        className="px-2 py-0.5 rounded text-white"
+                        style={{
+                          backgroundColor: selectedGym.difficulty === 'elite' ? '#9C27B0'
+                            : selectedGym.difficulty === 'hard' ? '#F44336'
+                            : selectedGym.difficulty === 'medium' ? '#FF9800'
+                            : '#4CAF50'
+                        }}
+                      >
+                        {selectedGym.difficulty.toUpperCase()}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">REWARD:</span>
+                      <span className="text-yellow-400">{selectedGym.badge} +{selectedGym.reward || 100}XP</span>
+                    </div>
+                  </div>
+
+                  <div className="border-t-2 border-slate-700 pt-2">
+                    <p className="text-[8px] text-slate-400 leading-relaxed">
+                      {selectedGym.taskDescription}
+                    </p>
+                  </div>
+
+                  {/* Actions */}
+                  {selectedGym.completed ? (
+                    <div
+                      className="flex items-center justify-center gap-2 py-2 rounded border-2"
+                      style={{ backgroundColor: '#4CAF5040', borderColor: '#4CAF50' }}
+                    >
+                      <span className="text-[10px] text-emerald-400">✓ CLEARED</span>
+                      <span className="text-lg">{selectedGym.badge}</span>
+                    </div>
+                  ) : (
+                    <div className="flex gap-2">
+                      <button
+                        onClick={handleEnterGym}
+                        className="flex-1 py-2 rounded text-[10px] font-bold text-slate-900 transition-transform active:scale-95"
+                        style={{
+                          backgroundColor: selectedGym.color,
+                          boxShadow: '0 4px 0 rgba(0,0,0,0.3)',
+                        }}
+                      >
+                        ⚔️ BATTLE!
+                      </button>
+                      <button
+                        onClick={handleDeleteGym}
+                        className="px-3 py-2 rounded bg-red-500/20 text-red-400 border-2 border-red-500/50 hover:bg-red-500/30 transition-colors"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Badges display (bottom-right) */}
         {badges.length > 0 && (
           <motion.div
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            className="absolute bottom-4 right-4 panel bg-slate-900/90 backdrop-blur-sm"
+            className="absolute bottom-8 right-8 z-30"
           >
-            <div className="panel-inner p-3">
-              <p className="text-[10px] text-muted-foreground mb-2">BADGES EARNED</p>
-              <div className="flex gap-2 flex-wrap max-w-xs">
+            <div
+              className="bg-slate-800 border-4 border-slate-600 rounded-lg p-3"
+              style={{
+                boxShadow: '4px 4px 0 rgba(0,0,0,0.3)',
+                fontFamily: '"Press Start 2P", monospace',
+              }}
+            >
+              <p className="text-[8px] text-yellow-400 mb-2">BADGES</p>
+              <div className="flex gap-1">
                 {badges.map((badge, i) => (
                   <motion.span
                     key={i}
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
                     transition={{ delay: i * 0.1 }}
-                    className="text-2xl"
+                    className="text-xl"
                   >
                     {badge}
                   </motion.span>
@@ -613,18 +547,30 @@ const OverworldPage = () => {
           </motion.div>
         )}
 
-        {/* Create Gym FAB */}
+        {/* Create Gym Button (floating) */}
         <Link to="/create-gym">
           <motion.div
-            whileHover={{ scale: 1.1, rotate: 90 }}
+            whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.95 }}
-            transition={{ type: 'spring', stiffness: 400 }}
-            className="absolute top-20 right-4 w-14 h-14 rounded-full bg-gradient-to-br from-yellow-400 to-orange-500 flex items-center justify-center cursor-pointer shadow-xl"
-            style={{ boxShadow: '0 0 25px rgba(234, 179, 8, 0.5)' }}
+            className="absolute top-8 right-8 z-20 w-12 h-12 rounded-lg bg-yellow-500 flex items-center justify-center cursor-pointer border-4 border-yellow-600"
+            style={{
+              boxShadow: '4px 4px 0 rgba(0,0,0,0.3)',
+              display: selectedGym ? 'none' : 'flex',
+            }}
           >
-            <Plus size={28} className="text-slate-900" strokeWidth={3} />
+            <Plus size={24} className="text-slate-900" strokeWidth={3} />
           </motion.div>
         </Link>
+
+        {/* Instructions */}
+        <div
+          className="absolute bottom-8 left-1/2 -translate-x-1/2 z-30 bg-slate-800/90 border-2 border-slate-600 rounded px-4 py-2"
+          style={{ fontFamily: '"Press Start 2P", monospace' }}
+        >
+          <p className="text-[8px] text-slate-400">
+            CLICK A GYM TO SELECT • PRESS BATTLE TO CHALLENGE
+          </p>
+        </div>
       </main>
     </div>
   );
