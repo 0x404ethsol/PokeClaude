@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useSkillStore } from '@/store/skillStore';
+import { Plus } from 'lucide-react';
 
 const navItems = [
   { path: '/', label: 'HOME' },
@@ -62,12 +63,21 @@ export const Header = () => {
             ))}
           </nav>
 
-          {/* Equipped Badge */}
-          <div className="flex items-center gap-2 panel px-3 py-1.5">
-            <span className="text-xs text-muted-foreground">EQUIPPED</span>
-            <span className={`text-xs font-bold ${equippedCount > 0 ? 'text-primary text-glow-primary' : 'text-muted-foreground'}`}>
-              {equippedCount}/4
-            </span>
+          {/* Actions */}
+          <div className="flex items-center gap-2">
+            <Link
+              to="/create-gym"
+              className="flex items-center gap-1.5 panel px-3 py-1.5 hover:bg-primary/10 transition-colors"
+            >
+              <Plus size={14} className="text-primary" />
+              <span className="text-xs font-bold text-primary">NEW GYM</span>
+            </Link>
+            <div className="flex items-center gap-2 panel px-3 py-1.5">
+              <span className="text-xs text-muted-foreground">EQUIPPED</span>
+              <span className={`text-xs font-bold ${equippedCount > 0 ? 'text-primary text-glow-primary' : 'text-muted-foreground'}`}>
+                {equippedCount}/4
+              </span>
+            </div>
           </div>
         </div>
 

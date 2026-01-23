@@ -13,7 +13,11 @@
       "Bash(git status:*)",
       "Bash(git init:*)",
       "Bash(git remote add:*)",
-      "Bash(git add:*)"
+      "Bash(git add:*)",
+      "Bash(git commit -m \"$\\(cat <<''EOF''\nfeat: Add Pokemon-style Gym Battle system with agents and skills\n\n- Added GymBattle page with Pokemon-style battle UI\n- Implemented SKILLS/AGENTS/TOOLS/RUN menu system\n- Added victory/hall of fame screen when completing tasks\n- Updated Overworld with gym selection and navigation\n- Created comprehensive skillStore with agents, gyms, and battle state\n- Added 5 agent types \\(Claude, Database, Frontend, Backend, DevOps\\)\n- Added 5 gyms with different difficulties and badges\n- Migrated from Next.js to Vite for better development experience\n- Updated routing to support gym battles\n\nPokemon-style workflow:\n1. User selects gym on overworld map\n2. Enters battle with gym leader \\(task\\)\n3. Uses skills and agents to deal damage\n4. Victory screen shows completed task with agents used\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>\nEOF\n\\)\")",
+      "Bash(git branch:*)",
+      "Bash(git push:*)",
+      "Bash(git commit:*)"
     ]
   }
 }

@@ -10,21 +10,25 @@ export interface Skill {
   tier: number;
   tags: string[];
   prerequisites?: string[];
-  category: 'frontend' | 'backend' | 'integration' | 'meta' | 'documents';
-  type?: 'correction' | 'optimization' | 'execution' | 'validation';
+  category: 'frontend' | 'backend' | 'integration' | 'meta' | 'documents' | 'claude-code' | 'codex';
+  type?: 'correction' | 'optimization' | 'execution' | 'validation' | 'analysis';
+  power?: number;
+  accuracy?: number;
 }
 
 // ============ AGENTS ============
 export interface Agent {
   id: string;
   name: string;
-  type: 'ai-assistant' | 'database' | 'frontend' | 'backend' | 'devops';
+  type: 'ai-assistant' | 'database' | 'frontend' | 'backend' | 'devops' | 'codex';
   icon: string;
   description: string;
   color: string;
-  skills: string[]; // Skill IDs this agent can use
+  skills: string[];
   hp: number;
   maxHp: number;
+  level?: number;
+  xp?: number;
 }
 
 // ============ GYMS (Tasks) ============
@@ -42,12 +46,13 @@ export interface Gym {
   category: 'frontend' | 'backend' | 'integration' | 'meta' | 'documents';
   completed: boolean;
   badge?: string;
+  reward?: number;
 }
 
 // ============ BATTLE ============
 export interface BattleEvent {
   id: string;
-  type: 'info' | 'skill' | 'success' | 'error' | 'agent' | 'damage';
+  type: 'info' | 'skill' | 'success' | 'error' | 'agent' | 'damage' | 'critical';
   message: string;
   timestamp: Date;
   agentId?: string;
@@ -64,50 +69,37 @@ interface BattleState {
   battleMenu: BattleMenuState;
   usedAgents: string[];
   usedSkills: string[];
+  turnCount: number;
 }
 
 // ============ STORE ============
 interface SkillStore {
-  // Data
   skills: Skill[];
   agents: Agent[];
   gyms: Gym[];
-
-  // Equipped (4 slots each)
   equippedSkills: (string | null)[];
   equippedAgents: (string | null)[];
-
-  // Selection
   selectedSkillId: string | null;
   selectedAgentId: string | null;
   selectedGymId: string | null;
-
-  // Battle state
   battleEvents: BattleEvent[];
   isBattling: boolean;
   battleGoal: string;
   battleState: BattleState;
-
-  // Stats
   battlesWon: number;
   badges: string[];
+  totalXp: number;
 
-  // Skill actions
   selectSkill: (skillId: string | null) => void;
   equipSkill: (skillId: string, slotIndex?: number) => void;
   unequipSkill: (slotIndex: number) => void;
-
-  // Agent actions
   selectAgent: (agentId: string | null) => void;
   equipAgent: (agentId: string, slotIndex?: number) => void;
   unequipAgent: (slotIndex: number) => void;
-
-  // Gym actions
   selectGym: (gymId: string | null) => void;
   addGym: (gym: Omit<Gym, 'id' | 'completed'>) => void;
+  deleteGym: (gymId: string) => void;
   completeGym: (gymId: string) => void;
-
-  // Battle actions
   enterGym: (gymId: string) => void;
   setBattleMenu: (menu: BattleMenuState) => void;
   setActiveAgent: (agentId: string) => void;
@@ -118,181 +110,164 @@ interface SkillStore {
   clearBattle: () => void;
 }
 
-// ============ MOCK DATA ============
-const mockSkills: Skill[] = [
-  {
-    id: 'debug',
-    name: 'DEBUG',
-    description: 'Fix errors in code with systematic debugging techniques.',
-    icon: '🔍',
-    tier: 1,
-    tags: ['correction', 'troubleshooting'],
-    category: 'meta',
-    type: 'correction',
-  },
-  {
-    id: 'refactor',
-    name: 'REFACTOR',
-    description: 'Improve code structure without changing behavior.',
-    icon: '♻️',
-    tier: 2,
-    tags: ['optimization', 'clean-code'],
-    category: 'meta',
-    type: 'optimization',
-  },
-  {
-    id: 'deploy',
-    name: 'DEPLOY',
-    description: 'Push code to a live environment with CI/CD pipelines.',
-    icon: '🚀',
-    tier: 3,
-    tags: ['execution', 'devops'],
-    category: 'integration',
-    type: 'execution',
-  },
-  {
-    id: 'test',
-    name: 'TEST',
-    description: 'Run automated tests to verify functionality.',
-    icon: '🧪',
-    tier: 2,
-    tags: ['validation', 'quality'],
-    category: 'meta',
-    type: 'validation',
-  },
-  {
-    id: 'frontend-design',
-    name: 'Frontend Design',
-    description: 'Create distinctive web interfaces with modern CSS and animations.',
-    icon: '🎨',
-    tier: 2,
-    tags: ['frontend', 'design', 'css'],
-    category: 'frontend',
-  },
-  {
-    id: 'react-master',
-    name: 'React Master',
-    description: 'Build complex React applications with hooks and optimization.',
-    icon: '⚛️',
-    tier: 3,
-    tags: ['frontend', 'react'],
-    category: 'frontend',
-    prerequisites: ['frontend-design'],
-  },
-  {
-    id: 'api-design',
-    name: 'API Design',
-    description: 'Design RESTful and GraphQL APIs with documentation.',
-    icon: '🌐',
-    tier: 2,
-    tags: ['backend', 'api'],
-    category: 'backend',
-  },
-  {
-    id: 'database-wizard',
-    name: 'Database Wizard',
-    description: 'Design schemas and write efficient queries.',
-    icon: '🗄️',
-    tier: 3,
-    tags: ['backend', 'database'],
-    category: 'backend',
-  },
-  {
-    id: 'auth-guardian',
-    name: 'Auth Guardian',
-    description: 'Implement secure authentication systems.',
-    icon: '🛡️',
-    tier: 3,
-    tags: ['security', 'auth'],
-    category: 'backend',
-  },
-  {
-    id: 'mcp-builder',
-    name: 'MCP Builder',
-    description: 'Build Model Context Protocol servers.',
-    icon: '🔌',
-    tier: 3,
-    tags: ['integration', 'api'],
-    category: 'integration',
-  },
-  {
-    id: 'ai-whisperer',
-    name: 'AI Whisperer',
-    description: 'Craft effective prompts and integrate LLMs.',
-    icon: '🤖',
-    tier: 4,
-    tags: ['ai', 'prompting'],
-    category: 'integration',
-  },
-  {
-    id: 'pdf',
-    name: 'PDF Processing',
-    description: 'Manipulate PDF documents - extract, merge, convert.',
-    icon: '📄',
-    tier: 2,
-    tags: ['documents', 'processing'],
-    category: 'documents',
-  },
+// ============ CLAUDE CODE SKILLS ============
+const claudeCodeSkills: Skill[] = [
+  // Core Tools
+  { id: 'cc-read', name: 'Read', description: 'Read file contents from the filesystem.', icon: '📖', tier: 1, tags: ['file', 'read'], category: 'claude-code', type: 'analysis', power: 15, accuracy: 100 },
+  { id: 'cc-write', name: 'Write', description: 'Write content to files, creating or overwriting.', icon: '✏️', tier: 2, tags: ['file', 'write'], category: 'claude-code', type: 'execution', power: 25, accuracy: 95 },
+  { id: 'cc-edit', name: 'Edit', description: 'Perform precise string replacements in files.', icon: '🔧', tier: 2, tags: ['file', 'edit'], category: 'claude-code', type: 'correction', power: 30, accuracy: 90 },
+  { id: 'cc-bash', name: 'Bash', description: 'Execute shell commands in a persistent session.', icon: '💻', tier: 3, tags: ['terminal', 'command'], category: 'claude-code', type: 'execution', power: 35, accuracy: 85 },
+  { id: 'cc-glob', name: 'Glob', description: 'Fast file pattern matching across the codebase.', icon: '🔍', tier: 1, tags: ['search', 'files'], category: 'claude-code', type: 'analysis', power: 15, accuracy: 100 },
+  { id: 'cc-grep', name: 'Grep', description: 'Search file contents with regex patterns.', icon: '🔎', tier: 2, tags: ['search', 'content'], category: 'claude-code', type: 'analysis', power: 20, accuracy: 95 },
+  { id: 'cc-task', name: 'Task', description: 'Launch specialized sub-agents for complex tasks.', icon: '🤖', tier: 4, tags: ['agent', 'delegation'], category: 'claude-code', type: 'execution', power: 45, accuracy: 80 },
+  { id: 'cc-web-fetch', name: 'WebFetch', description: 'Fetch and analyze web content.', icon: '🌐', tier: 2, tags: ['web', 'fetch'], category: 'claude-code', type: 'analysis', power: 20, accuracy: 90 },
+  { id: 'cc-web-search', name: 'WebSearch', description: 'Search the web for information.', icon: '🔍', tier: 2, tags: ['web', 'search'], category: 'claude-code', type: 'analysis', power: 25, accuracy: 85 },
+
+  // Advanced Skills
+  { id: 'cc-mcp', name: 'MCP Server', description: 'Connect to Model Context Protocol servers.', icon: '🔌', tier: 4, tags: ['mcp', 'integration'], category: 'claude-code', type: 'execution', power: 40, accuracy: 85 },
+  { id: 'cc-notebook', name: 'NotebookEdit', description: 'Edit Jupyter notebook cells.', icon: '📓', tier: 3, tags: ['notebook', 'jupyter'], category: 'claude-code', type: 'execution', power: 30, accuracy: 90 },
+  { id: 'cc-todo', name: 'TodoWrite', description: 'Manage task lists for complex operations.', icon: '📋', tier: 1, tags: ['planning', 'tasks'], category: 'claude-code', type: 'analysis', power: 10, accuracy: 100 },
+
+  // Meta Skills
+  { id: 'cc-memory', name: 'Memory', description: 'Remember context across conversations.', icon: '🧠', tier: 3, tags: ['memory', 'context'], category: 'claude-code', type: 'analysis', power: 25, accuracy: 95 },
+  { id: 'cc-hooks', name: 'Hooks', description: 'Execute custom commands on events.', icon: '🪝', tier: 3, tags: ['automation', 'hooks'], category: 'claude-code', type: 'execution', power: 30, accuracy: 90 },
+  { id: 'cc-permissions', name: 'Permissions', description: 'Manage tool access and security.', icon: '🔐', tier: 2, tags: ['security', 'access'], category: 'claude-code', type: 'validation', power: 20, accuracy: 100 },
 ];
 
+// ============ CODEX (OpenAI) SKILLS ============
+const codexSkills: Skill[] = [
+  { id: 'codex-complete', name: 'Code Complete', description: 'Intelligent code completion and generation.', icon: '⚡', tier: 3, tags: ['completion', 'generation'], category: 'codex', type: 'execution', power: 35, accuracy: 90 },
+  { id: 'codex-explain', name: 'Code Explain', description: 'Explain complex code in plain language.', icon: '💡', tier: 2, tags: ['explanation', 'documentation'], category: 'codex', type: 'analysis', power: 20, accuracy: 95 },
+  { id: 'codex-refactor', name: 'Smart Refactor', description: 'Intelligently refactor code for better patterns.', icon: '♻️', tier: 3, tags: ['refactor', 'optimization'], category: 'codex', type: 'optimization', power: 35, accuracy: 85 },
+  { id: 'codex-debug', name: 'Bug Hunter', description: 'Find and fix bugs with AI analysis.', icon: '🐛', tier: 3, tags: ['debug', 'fix'], category: 'codex', type: 'correction', power: 40, accuracy: 80 },
+  { id: 'codex-test', name: 'Test Generator', description: 'Generate comprehensive unit tests.', icon: '🧪', tier: 3, tags: ['testing', 'generation'], category: 'codex', type: 'validation', power: 30, accuracy: 90 },
+  { id: 'codex-doc', name: 'Doc Writer', description: 'Generate documentation from code.', icon: '📝', tier: 2, tags: ['documentation', 'generation'], category: 'codex', type: 'execution', power: 25, accuracy: 95 },
+  { id: 'codex-translate', name: 'Language Port', description: 'Translate code between programming languages.', icon: '🌍', tier: 4, tags: ['translation', 'porting'], category: 'codex', type: 'execution', power: 45, accuracy: 75 },
+  { id: 'codex-optimize', name: 'Perf Boost', description: 'Optimize code for better performance.', icon: '🚀', tier: 4, tags: ['performance', 'optimization'], category: 'codex', type: 'optimization', power: 40, accuracy: 80 },
+];
+
+// ============ GENERAL SKILLS ============
+const generalSkills: Skill[] = [
+  // Meta Skills
+  { id: 'debug', name: 'DEBUG', description: 'Fix errors with systematic debugging.', icon: '🔍', tier: 1, tags: ['correction'], category: 'meta', type: 'correction', power: 15, accuracy: 95 },
+  { id: 'refactor', name: 'REFACTOR', description: 'Improve code structure.', icon: '♻️', tier: 2, tags: ['optimization'], category: 'meta', type: 'optimization', power: 25, accuracy: 90 },
+  { id: 'deploy', name: 'DEPLOY', description: 'Push code to production.', icon: '🚀', tier: 3, tags: ['execution'], category: 'integration', type: 'execution', power: 35, accuracy: 85 },
+  { id: 'test', name: 'TEST', description: 'Run automated tests.', icon: '🧪', tier: 2, tags: ['validation'], category: 'meta', type: 'validation', power: 20, accuracy: 95 },
+
+  // Frontend Skills
+  { id: 'frontend-design', name: 'UI Design', description: 'Create beautiful interfaces.', icon: '🎨', tier: 2, tags: ['frontend', 'design'], category: 'frontend', power: 25, accuracy: 90 },
+  { id: 'react-master', name: 'React Master', description: 'Build React apps with hooks.', icon: '⚛️', tier: 3, tags: ['frontend', 'react'], category: 'frontend', prerequisites: ['frontend-design'], power: 35, accuracy: 85 },
+  { id: 'css-wizard', name: 'CSS Wizard', description: 'Master styling and animations.', icon: '✨', tier: 2, tags: ['frontend', 'css'], category: 'frontend', power: 25, accuracy: 90 },
+  { id: 'responsive', name: 'Responsive', description: 'Create mobile-friendly layouts.', icon: '📱', tier: 2, tags: ['frontend', 'mobile'], category: 'frontend', power: 20, accuracy: 95 },
+  { id: 'typescript-pro', name: 'TypeScript Pro', description: 'Type-safe JavaScript development.', icon: '📘', tier: 3, tags: ['frontend', 'typescript'], category: 'frontend', power: 30, accuracy: 90 },
+  { id: 'state-master', name: 'State Master', description: 'Manage complex app state.', icon: '🔄', tier: 3, tags: ['frontend', 'state'], category: 'frontend', power: 30, accuracy: 85 },
+
+  // Backend Skills
+  { id: 'api-design', name: 'API Design', description: 'Design RESTful APIs.', icon: '🌐', tier: 2, tags: ['backend', 'api'], category: 'backend', power: 25, accuracy: 90 },
+  { id: 'database-wizard', name: 'DB Wizard', description: 'Design efficient schemas.', icon: '🗄️', tier: 3, tags: ['backend', 'database'], category: 'backend', power: 35, accuracy: 85 },
+  { id: 'auth-guardian', name: 'Auth Guardian', description: 'Secure authentication.', icon: '🛡️', tier: 3, tags: ['security', 'auth'], category: 'backend', power: 35, accuracy: 90 },
+  { id: 'graphql-ninja', name: 'GraphQL Ninja', description: 'Build GraphQL APIs.', icon: '◈', tier: 3, tags: ['backend', 'graphql'], category: 'backend', power: 35, accuracy: 85 },
+  { id: 'cache-master', name: 'Cache Master', description: 'Optimize with caching.', icon: '⚡', tier: 3, tags: ['backend', 'performance'], category: 'backend', power: 30, accuracy: 90 },
+  { id: 'queue-handler', name: 'Queue Handler', description: 'Manage job queues.', icon: '📨', tier: 3, tags: ['backend', 'async'], category: 'backend', power: 30, accuracy: 85 },
+
+  // Integration Skills
+  { id: 'mcp-builder', name: 'MCP Builder', description: 'Build MCP servers.', icon: '🔌', tier: 3, tags: ['integration'], category: 'integration', power: 35, accuracy: 80 },
+  { id: 'ai-whisperer', name: 'AI Whisperer', description: 'Craft effective prompts.', icon: '🤖', tier: 4, tags: ['ai', 'prompting'], category: 'integration', power: 45, accuracy: 80 },
+  { id: 'docker-master', name: 'Docker Master', description: 'Containerize applications.', icon: '🐳', tier: 3, tags: ['devops', 'docker'], category: 'integration', power: 35, accuracy: 85 },
+  { id: 'ci-cd-pro', name: 'CI/CD Pro', description: 'Automate deployments.', icon: '🔄', tier: 3, tags: ['devops', 'automation'], category: 'integration', power: 35, accuracy: 85 },
+  { id: 'cloud-architect', name: 'Cloud Architect', description: 'Design cloud infrastructure.', icon: '☁️', tier: 4, tags: ['devops', 'cloud'], category: 'integration', power: 45, accuracy: 80 },
+
+  // Document Skills
+  { id: 'pdf', name: 'PDF Processing', description: 'Manipulate PDF documents.', icon: '📄', tier: 2, tags: ['documents'], category: 'documents', power: 20, accuracy: 95 },
+  { id: 'markdown', name: 'Markdown Master', description: 'Create beautiful docs.', icon: '📝', tier: 1, tags: ['documents'], category: 'documents', power: 15, accuracy: 100 },
+  { id: 'diagram', name: 'Diagram Creator', description: 'Generate diagrams from code.', icon: '📊', tier: 2, tags: ['documents', 'visualization'], category: 'documents', power: 25, accuracy: 90 },
+];
+
+const mockSkills: Skill[] = [...claudeCodeSkills, ...codexSkills, ...generalSkills];
+
+// ============ AGENTS ============
 const mockAgents: Agent[] = [
   {
     id: 'claude-agent',
     name: 'Claude Agent',
     type: 'ai-assistant',
     icon: '🤖',
-    description: 'Main AI assistant for executing code, debugging, and performing tasks.',
+    description: 'Anthropic Claude - Main AI assistant for code, debugging, and complex reasoning.',
     color: '#FFD93D',
-    skills: ['debug', 'refactor', 'test', 'ai-whisperer'],
-    hp: 100,
-    maxHp: 100,
+    skills: ['cc-read', 'cc-write', 'cc-edit', 'cc-bash', 'cc-glob', 'cc-grep', 'cc-task', 'cc-mcp', 'debug', 'refactor', 'ai-whisperer'],
+    hp: 120,
+    maxHp: 120,
+    level: 50,
+    xp: 0,
+  },
+  {
+    id: 'codex-agent',
+    name: 'Codex Agent',
+    type: 'codex',
+    icon: '⚡',
+    description: 'OpenAI Codex - Specialized in code generation, completion, and translation.',
+    color: '#10B981',
+    skills: ['codex-complete', 'codex-explain', 'codex-refactor', 'codex-debug', 'codex-test', 'codex-doc', 'codex-translate', 'codex-optimize'],
+    hp: 110,
+    maxHp: 110,
+    level: 45,
+    xp: 0,
   },
   {
     id: 'database-agent',
     name: 'Database',
     type: 'database',
     icon: '🗄️',
-    description: 'Specialized agent for managing data storage and retrieval.',
+    description: 'Specialized in data storage, queries, and schema design.',
     color: '#6B7280',
-    skills: ['database-wizard', 'api-design'],
-    hp: 80,
-    maxHp: 80,
+    skills: ['database-wizard', 'api-design', 'cache-master', 'queue-handler'],
+    hp: 90,
+    maxHp: 90,
+    level: 35,
+    xp: 0,
   },
   {
     id: 'frontend-agent',
     name: 'Frontend',
     type: 'frontend',
     icon: '🖥️',
-    description: 'Specialized agent for UI/UX and frontend development.',
+    description: 'Specialized in UI/UX and frontend development.',
     color: '#60A5FA',
-    skills: ['frontend-design', 'react-master'],
-    hp: 90,
-    maxHp: 90,
+    skills: ['frontend-design', 'react-master', 'css-wizard', 'responsive', 'typescript-pro', 'state-master'],
+    hp: 100,
+    maxHp: 100,
+    level: 40,
+    xp: 0,
   },
   {
     id: 'backend-agent',
     name: 'Backend',
     type: 'backend',
     icon: '⚙️',
-    description: 'Specialized agent for server-side logic and APIs.',
+    description: 'Specialized in server-side logic and APIs.',
     color: '#34D399',
-    skills: ['api-design', 'auth-guardian', 'database-wizard'],
-    hp: 85,
-    maxHp: 85,
+    skills: ['api-design', 'auth-guardian', 'database-wizard', 'graphql-ninja', 'cache-master'],
+    hp: 95,
+    maxHp: 95,
+    level: 38,
+    xp: 0,
   },
   {
     id: 'devops-agent',
     name: 'DevOps',
     type: 'devops',
     icon: '🚀',
-    description: 'Specialized agent for deployment and infrastructure.',
+    description: 'Specialized in deployment and infrastructure.',
     color: '#F472B6',
-    skills: ['deploy', 'test', 'mcp-builder'],
-    hp: 75,
-    maxHp: 75,
+    skills: ['deploy', 'docker-master', 'ci-cd-pro', 'cloud-architect', 'test'],
+    hp: 85,
+    maxHp: 85,
+    level: 35,
+    xp: 0,
   },
 ];
 
+// ============ GYMS ============
 const mockGyms: Gym[] = [
   {
     id: 'website-gym',
@@ -302,12 +277,13 @@ const mockGyms: Gym[] = [
     icon: '🌐',
     color: '#4a9eff',
     difficulty: 'medium',
-    description: 'Build a complete responsive website from scratch.',
+    description: 'Build a complete responsive website.',
     taskDescription: 'Create a landing page with responsive design, animations, and contact form.',
     requiredSkills: ['frontend-design', 'react-master'],
     category: 'frontend',
     completed: false,
     badge: '🏅',
+    reward: 100,
   },
   {
     id: 'mobile-app-gym',
@@ -317,12 +293,13 @@ const mockGyms: Gym[] = [
     icon: '📱',
     color: '#4aff4a',
     difficulty: 'hard',
-    description: 'Develop a cross-platform mobile application.',
-    taskDescription: 'Build a mobile app with user authentication and data persistence.',
+    description: 'Develop a cross-platform mobile app.',
+    taskDescription: 'Build a mobile app with authentication and data persistence.',
     requiredSkills: ['react-master', 'api-design', 'auth-guardian'],
     category: 'frontend',
     completed: false,
     badge: '🎖️',
+    reward: 200,
   },
   {
     id: 'api-gym',
@@ -332,12 +309,13 @@ const mockGyms: Gym[] = [
     icon: '🔌',
     color: '#ffff4a',
     difficulty: 'medium',
-    description: 'Design and implement a robust REST API.',
-    taskDescription: 'Create a full CRUD API with authentication and rate limiting.',
+    description: 'Design and implement a REST API.',
+    taskDescription: 'Create a CRUD API with authentication and rate limiting.',
     requiredSkills: ['api-design', 'auth-guardian'],
     category: 'backend',
     completed: false,
     badge: '⚡',
+    reward: 150,
   },
   {
     id: 'database-gym',
@@ -348,11 +326,12 @@ const mockGyms: Gym[] = [
     color: '#ff4aff',
     difficulty: 'hard',
     description: 'Master database design and optimization.',
-    taskDescription: 'Design a normalized schema and optimize complex queries.',
+    taskDescription: 'Design a normalized schema and optimize queries.',
     requiredSkills: ['database-wizard'],
     category: 'backend',
     completed: false,
     badge: '💾',
+    reward: 200,
   },
   {
     id: 'deployment-gym',
@@ -363,32 +342,26 @@ const mockGyms: Gym[] = [
     color: '#ff944a',
     difficulty: 'elite',
     description: 'Master CI/CD and cloud deployment.',
-    taskDescription: 'Set up automated deployment pipeline with testing and monitoring.',
-    requiredSkills: ['deploy', 'test'],
+    taskDescription: 'Set up automated deployment with testing and monitoring.',
+    requiredSkills: ['deploy', 'docker-master', 'ci-cd-pro'],
     category: 'integration',
     completed: false,
     badge: '🏆',
+    reward: 500,
   },
 ];
 
 export const useSkillStore = create<SkillStore>()(
   persist(
     (set, get) => ({
-      // Data
       skills: mockSkills,
       agents: mockAgents,
       gyms: mockGyms,
-
-      // Equipped
-      equippedSkills: ['debug', 'refactor', 'test', 'deploy'],
-      equippedAgents: ['claude-agent', 'frontend-agent', 'database-agent', null],
-
-      // Selection
+      equippedSkills: ['cc-read', 'cc-write', 'cc-bash', 'debug'],
+      equippedAgents: ['claude-agent', 'codex-agent', 'frontend-agent', 'backend-agent'],
       selectedSkillId: null,
       selectedAgentId: null,
       selectedGymId: null,
-
-      // Battle
       battleEvents: [],
       isBattling: false,
       battleGoal: '',
@@ -400,13 +373,12 @@ export const useSkillStore = create<SkillStore>()(
         battleMenu: 'main',
         usedAgents: [],
         usedSkills: [],
+        turnCount: 0,
       },
-
-      // Stats
       battlesWon: 0,
       badges: [],
+      totalXp: 0,
 
-      // Skill actions
       selectSkill: (skillId) => set({ selectedSkillId: skillId }),
 
       equipSkill: (skillId, slotIndex) => {
@@ -426,7 +398,6 @@ export const useSkillStore = create<SkillStore>()(
         set({ equippedSkills: newEquipped });
       },
 
-      // Agent actions
       selectAgent: (agentId) => set({ selectedAgentId: agentId }),
 
       equipAgent: (agentId, slotIndex) => {
@@ -446,7 +417,6 @@ export const useSkillStore = create<SkillStore>()(
         set({ equippedAgents: newEquipped });
       },
 
-      // Gym actions
       selectGym: (gymId) => set({ selectedGymId: gymId }),
 
       addGym: (gymData) => {
@@ -458,6 +428,12 @@ export const useSkillStore = create<SkillStore>()(
         set(state => ({ gyms: [...state.gyms, newGym] }));
       },
 
+      deleteGym: (gymId) => {
+        set(state => ({
+          gyms: state.gyms.filter(g => g.id !== gymId),
+        }));
+      },
+
       completeGym: (gymId) => {
         const { gyms } = get();
         const gym = gyms.find(g => g.id === gymId);
@@ -466,17 +442,20 @@ export const useSkillStore = create<SkillStore>()(
         set(state => ({
           gyms: state.gyms.map(g => g.id === gymId ? { ...g, completed: true } : g),
           badges: gym.badge ? [...state.badges, gym.badge] : state.badges,
+          totalXp: state.totalXp + (gym.reward || 100),
         }));
       },
 
-      // Battle actions
       enterGym: (gymId) => {
-        const { gyms, agents } = get();
+        const { gyms, agents, equippedAgents } = get();
         const gym = gyms.find(g => g.id === gymId);
         if (!gym) return;
 
-        const hpByDifficulty = { easy: 50, medium: 75, hard: 100, elite: 150 };
+        const hpByDifficulty = { easy: 50, medium: 80, hard: 120, elite: 180 };
         const hp = hpByDifficulty[gym.difficulty];
+
+        const firstEquippedAgent = equippedAgents.find(id => id !== null);
+        const activeAgent = firstEquippedAgent ? agents.find(a => a.id === firstEquippedAgent) : agents[0];
 
         set({
           isBattling: true,
@@ -484,13 +463,19 @@ export const useSkillStore = create<SkillStore>()(
           battleEvents: [],
           battleState: {
             currentGym: gym,
-            activeAgent: agents[0] || null,
+            activeAgent: activeAgent || null,
             gymLeaderHp: hp,
             gymLeaderMaxHp: hp,
             battleMenu: 'main',
-            usedAgents: [],
+            usedAgents: activeAgent ? [activeAgent.id] : [],
             usedSkills: [],
+            turnCount: 0,
           },
+        });
+
+        get().addBattleEvent({
+          type: 'info',
+          message: `${gym.leaderName} wants to battle!`,
         });
       },
 
@@ -547,9 +532,25 @@ export const useSkillStore = create<SkillStore>()(
         const skill = skills.find(s => s.id === skillId);
         if (!skill || !battleState.activeAgent) return;
 
-        // Calculate damage based on skill tier
-        const baseDamage = skill.tier * 10;
-        const damage = baseDamage + Math.floor(Math.random() * 10);
+        const power = skill.power || (skill.tier * 10);
+        const accuracy = skill.accuracy || 90;
+        const hit = Math.random() * 100 < accuracy;
+
+        if (!hit) {
+          get().addBattleEvent({
+            type: 'info',
+            message: `${battleState.activeAgent.name}'s ${skill.name} missed!`,
+            skillId,
+            agentId: battleState.activeAgent.id,
+          });
+          set(state => ({
+            battleState: { ...state.battleState, battleMenu: 'main', turnCount: state.battleState.turnCount + 1 },
+          }));
+          return;
+        }
+
+        const isCritical = Math.random() < 0.1;
+        const damage = isCritical ? Math.floor(power * 1.5) : power;
         const newHp = Math.max(0, battleState.gymLeaderHp - damage);
 
         set(state => ({
@@ -557,6 +558,7 @@ export const useSkillStore = create<SkillStore>()(
             ...state.battleState,
             gymLeaderHp: newHp,
             battleMenu: 'main',
+            turnCount: state.battleState.turnCount + 1,
             usedSkills: state.battleState.usedSkills.includes(skillId)
               ? state.battleState.usedSkills
               : [...state.battleState.usedSkills, skillId],
@@ -571,15 +573,13 @@ export const useSkillStore = create<SkillStore>()(
         });
 
         setTimeout(() => {
-          get().addBattleEvent({
-            type: 'damage',
-            message: `It dealt ${damage} damage!`,
-          });
+          if (isCritical) {
+            get().addBattleEvent({ type: 'critical', message: 'A critical hit!' });
+          }
+          get().addBattleEvent({ type: 'damage', message: `It dealt ${damage} damage!` });
 
           if (newHp <= 0) {
-            setTimeout(() => {
-              get().endBattle(true);
-            }, 500);
+            setTimeout(() => get().endBattle(true), 500);
           }
         }, 300);
       },
@@ -614,6 +614,7 @@ export const useSkillStore = create<SkillStore>()(
             battleMenu: 'main',
             usedAgents: [],
             usedSkills: [],
+            turnCount: 0,
           },
         });
       },
@@ -626,6 +627,7 @@ export const useSkillStore = create<SkillStore>()(
         battlesWon: state.battlesWon,
         badges: state.badges,
         gyms: state.gyms,
+        totalXp: state.totalXp,
       }),
     }
   )

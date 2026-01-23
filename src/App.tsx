@@ -9,6 +9,7 @@ import SkillTree from "./pages/SkillTree";
 import Overworld from "./pages/Overworld";
 import Battle from "./pages/Battle";
 import GymBattle from "./pages/GymBattle";
+import CreateGym from "./pages/CreateGym";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -26,6 +27,7 @@ const App = () => (
           <Route path="/overworld" element={<Overworld />} />
           <Route path="/battle" element={<Battle />} />
           <Route path="/gym-battle/:gymId" element={<GymBattle />} />
+          <Route path="/create-gym" element={<CreateGym />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
